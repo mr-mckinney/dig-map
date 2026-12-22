@@ -1,7 +1,7 @@
 const _f=self.fetch.bind(self);self.fetch=async(...a)=>{if(await caches.has('dmprev-offline'))throw new TypeError('pretend no signal');return _f(...a)};
 // Offline: keeps the app files, plus map pictures that were looked at or saved.
 // On every release set V to the same number as the ?v= in index.html.
-const V = 'p3'; const V0 = 27;
+const V = 'p4'; const V0 = 28;
 const APP = 'dmprev-app-v' + V;
 const SAVED = 'dmprev-tiles';   // "Save this area for no signal" writes here. Never cleared.
 const SEEN = 'dmprev-seen';     // map pictures looked at while there was signal (the newest few thousand)

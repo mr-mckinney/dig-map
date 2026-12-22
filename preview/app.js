@@ -984,7 +984,7 @@ const miles = d => d == null ? '' : d < 10 ? `${d.toFixed(1)} mi` : `${Math.roun
 function leadMiles(l) { return l.dist != null ? l.dist : here && l.lat ? dist([here.lat, here.lon], [l.lat, l.lon]) / 1609.34 : null; }
 function leadCard(l) {
   const d = leadMiles(l);
-  return `<button class="leadcard" data-open="${esc(l.id)}"><b>${esc(leadName(l))}</b><span class="stars" title="${l.stars} of 5">${STAR(l.stars)}</span> <span>${esc(niceDate(l.date))}${d != null ? ' · ' + miles(d) : ''}</span><br><span class="muted">${esc(leadCounty(l))}${l.lat ? '' : ' · no map spot yet'}</span></button>`;
+  return `<button class="leadcard" data-open="${esc(l.id)}"><b>${esc(leadName(l))}</b><span class="stars" title="${l.stars} of 5">${STAR(l.stars)}</span> <span>${esc(niceDate(l.date))}${d != null ? ' · <b class="mi">' + miles(d) + '</b>' : ''}</span><br><span class="muted">${esc(leadCounty(l))}${l.lat ? '' : ' · no map spot yet'}</span></button>`;
 }
 
 // ---------- one lead, in the slide-up panel ----------

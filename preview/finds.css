@@ -29,10 +29,11 @@
 .fnd-add:focus-within{outline:3px solid var(--brass,#e8c15a);outline-offset:2px}
 #dugExtra{margin-top:12px}.fnd-tip{margin:6px 0 0;text-align:center}
 .fnd-thumb{display:block;max-width:100%;max-height:200px;margin:8px auto;border-radius:12px}
+#dugExtra .fnd-thumb{max-height:110px;margin-top:0}
 .fnd-photo{display:block;width:100%;height:190px;padding:0;margin-top:8px;border-radius:12px;overflow:hidden;border:1px solid var(--line,#3a4a3d);background:var(--panel,#1f2e23);color:var(--muted,#b9b5a6)}
 .fnd-photo img{display:block;width:100%;height:100%;object-fit:cover}
 .fnd-photo.wait{height:auto;min-height:56px;padding:8px;font-size:15px}
-.leaflet-popup-content .fnd-photo{height:150px;min-width:200px}.leaflet-popup-content .fnd-photo.wait{height:auto}
+.leaflet-popup-content .fnd-photo{height:150px;min-width:200px}.leaflet-popup-content .fnd-photo.wait{height:150px}
 .leaflet-popup-content .fnd-add{margin-top:8px;min-height:44px}
 .fnd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fnd-grid .fnd-photo{height:150px;margin:0}.fnd-grid .fnd-photo.wait{height:auto}
 .fnd-view{position:fixed;inset:0;z-index:2700;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px}
