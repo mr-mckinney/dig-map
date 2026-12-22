@@ -44,7 +44,7 @@ async function initStore() {
             else store.data[col][ch.doc.id] = ch.doc.data();
           });
           changed();
-        }, err => console.warn(col, err));
+        }, err => syncError(err));
       }
     } catch (e) { console.warn('Shared data off', e); store.mode = 'local'; }
   }
@@ -55,11 +55,26 @@ async function initStore() {
   store.ready = true;
 }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
-async function put(col, id, obj) {
+function syncNote(msg) { const n = $('net'); if (n) n.textContent = msg; }
+let syncErrShown = false;
+function syncError(e) {
+  const code = e?.code || e?.message || 'unknown';
+  syncNote('Shared map problem: ' + code);
+  if (!syncErrShown) { syncErrShown = true; toast('Saved on this phone, but the shared map said: ' + code); }
+}
+function put(col, id, obj) {
+  // Save on this phone right away; send to the shared map in the background.
   store.data[col][id] = obj;
-  if (fb) await fb.fs.setDoc(fb.fs.doc(fb.db, 'families', fb.code, col, id), obj).catch(e => toast('Saved on this phone; will sync when signal returns.'));
-  else LS.set('localdata', store.data);
+  LS.set('localdata', store.data);
   changed();
+  if (fb) {
+    let done = false;
+    setTimeout(() => { if (!done) syncNote('Saved on this phone, waiting to reach the shared map'); }, 15000);
+    fb.fs.setDoc(fb.fs.doc(fb.db, 'families', fb.code, col, id), obj)
+      .then(() => { done = true; syncNote(''); })
+      .catch(e => { done = true; syncError(e); });
+  }
+  return Promise.resolve();
 }
 async function del(col, id) {
   delete store.data[col][id];
@@ -133,9 +148,12 @@ function firstRun() {
 let map, layers = {}, here = null;
 function initMap() {
   map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([36.2, -86.8], 8);
-  L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/{z}/{y}/{x}', {
-    maxNativeZoom: 16, maxZoom: 21, attribution: 'Imagery and labels: USGS The National Map, USDA NAIP'
-  }).addTo(map);
+  const U = n => `https://basemap.nationalmap.gov/arcgis/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
+  const aerial = L.tileLayer(U('USGSImageryOnly'), { maxNativeZoom: 16, maxZoom: 21, attribution: 'USGS The National Map, USDA NAIP imagery' });
+  const topo = L.tileLayer(U('USGSTopo'), { maxNativeZoom: 16, maxZoom: 21, attribution: 'USGS The National Map' });
+  const water = L.tileLayer(U('USGSHydroCached'), { maxNativeZoom: 16, maxZoom: 21, opacity: .8 });
+  aerial.addTo(map); water.addTo(map);
+  L.control.layers({ 'Aerial photo': aerial, 'Map with road names': topo }, { 'Creeks and rivers': water }, { collapsed: false }).addTo(map);
   layers.gaps = L.layerGroup().addTo(map);
   layers.tracks = L.layerGroup().addTo(map);
   layers.finds = L.layerGroup().addTo(map);
@@ -365,7 +383,7 @@ async function saveArea() {
   for (let z = Math.max(12, map.getZoom() - 1); z <= 16; z++) {
     const t = (lat, lon) => [Math.floor((lon + 180) / 360 * 2 ** z), Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z)];
     const [x0, y0] = t(b.getNorth(), b.getWest()), [x1, y1] = t(b.getSouth(), b.getEast());
-    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(`https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/${z}/${y}/${x}`);
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(`https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`);
   }
   if (urls.length > 1500) { toast('Zoom in closer to the field first.'); return; }
   const c = await caches.open('digmap-tiles-v1'); let n = 0;
