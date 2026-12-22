@@ -3,7 +3,7 @@
 # county (or unique in the state when no county), (3) the middle of the county. Nothing found: no spot.
 # Every spot says how it was placed, so the map can be honest about how rough it is.
 # Input: data/camp_mentions.csv and the GNIS state files in geo/gnis/Text/DomesticNames_<ST>.txt
-# (download DomesticNames_<ST>_Text.zip for TN KY VA WV GA AL MS NC from
+# (download DomesticNames_<ST>_Text.zip for TN KY VA WV GA AL MS NC MD PA from
 # https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/ and unzip into geo/gnis/;
 # geo/ is a working folder and isn't kept in the repo).
 # Output: geo/lead_places.csv (id, lat, lon, how, matched, note).
@@ -11,7 +11,7 @@
 # earlier stay exactly as they were. --all places every lead again.
 import csv, os, re, glob, collections
 base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ST = {'Tennessee': 'TN', 'Virginia': 'VA', 'Georgia': 'GA', 'West Virginia': 'WV', 'Kentucky': 'KY', 'Alabama': 'AL', 'Mississippi': 'MS', 'North Carolina': 'NC'}
+ST = {'Tennessee': 'TN', 'Virginia': 'VA', 'Georgia': 'GA', 'West Virginia': 'WV', 'Kentucky': 'KY', 'Alabama': 'AL', 'Mississippi': 'MS', 'North Carolina': 'NC', 'Maryland': 'MD', 'Pennsylvania': 'PA'}
 RANK = {'Populated Place': 0, 'Crossing': 1, 'Military': 1, 'Spring': 2, 'Gap': 2, 'Stream': 3, 'Bend': 3, 'Island': 4, 'Valley': 4, 'Summit': 5, 'Ridge': 5, 'Falls': 4, 'Flat': 5, 'Bar': 6, 'Lake': 6}
 SKIP_CLASS = {'Census', 'Civil', 'Reservoir', 'Canal', 'Levee', 'Area', 'Range', 'Basin', 'Bay', 'Gut', 'Swamp', 'Pillar', 'Cliff', 'Cape', 'Rapids'}
 def norm(s):
@@ -86,6 +86,7 @@ def place(row, county_middle=True):
             top = [f for f in pool if RANK.get(f[0], 7) == RANK.get(pool[0][0], 7)]
             if not inc and len(top) > 1: continue
             if not inc and len(ph.split()) == 1 and pool[0][0] != 'Populated Place': continue
+            if not inc and pool[0][0] == 'Stream': continue  # GNIS puts a stream at its mouth, which can be 100 miles from the camp
             f = top[0]; lat = sum(x[2] for x in top) / len(top); lon = sum(x[3] for x in top) / len(top)
             how = 'place' if inc or len(ph.split()) > 1 else 'name'
             return lat, lon, how, f"{f[4]} ({f[0].lower()}{', ' + f[1].title() + ' County' if f[1] else ''})", (f'{len(top)} features with this name in the county; placed between them' if len(top) > 1 else '')
@@ -101,7 +102,8 @@ if '--all' not in sys.argv and os.path.exists(os.path.join(base, 'leads.json')):
     done = {o['id'] for o in json.load(open(os.path.join(base, 'leads.json'))) if o.get('lat') is not None}
 gp = os.path.join(base, 'geo', 'lead_places.csv')
 keep = [r for r in csv.DictReader(open(gp))] if done and os.path.exists(gp) else []
-todo = [r for r in rows if r['id'] not in done]
+skip = {r['id'] for r in csv.DictReader(open(os.path.join(base, 'tools', 'geocode_skip.csv')))}   # looked at by hand: the name match is not where the camp was
+todo = [r for r in rows if r['id'] not in done and r['id'] not in skip]
 keep = [r for r in keep if r['id'] not in {t['id'] for t in todo}]
 out = []; c = collections.Counter()
 for r in todo:

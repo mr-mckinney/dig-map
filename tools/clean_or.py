@@ -14,11 +14,13 @@
 # - date_start is the event's date when the passage gives one. The date the extractor stored was only the nearest dated
 #   line above, usually the report's own date. It is kept in notes as "dated line above: <date>" and is used as the date
 #   only for dispatches, which are written on the spot. Otherwise date_start is a month (YYYY-MM) or blank.
+# - State: the extractor guessed it from nearby text. tools/or_state_fixes.csv lists the rows, reviewed by hand, whose own
+#   passage names a place that settles another state (today's lines, so Harper's Ferry is WV). The rest stay a guess.
 # - data/or_checked.csv holds rows read on the scanned page. Its non-empty fields win over everything here ("-" blanks a field).
 import csv, datetime as dt, os, re, sys
 from collections import Counter
 base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA, WORDS, CHECKED = (os.path.join(base, *p) for p in (('data', 'camp_mentions.csv'), ('tools', 'or_word_fixes.csv'), ('data', 'or_checked.csv')))
+DATA, WORDS, CHECKED, STATES = (os.path.join(base, *p) for p in (('data', 'camp_mentions.csv'), ('tools', 'or_word_fixes.csv'), ('data', 'or_checked.csv'), ('tools', 'or_state_fixes.csv')))
 MONTHS = 'January February March April May June July August September October November December'.split()
 MON = {m.lower(): i + 1 for i, m in enumerate(MONTHS)}
 D = dt.date
@@ -219,6 +221,7 @@ def main():
     with open(DATA, newline='') as fh: rd = csv.DictReader(fh); hdr = list(rd.fieldnames); rows = list(rd)
     ors = [r for r in rows if r['id'].startswith('OR-')]
     checked = {r['id']: r for r in csv.DictReader(open(CHECKED))} if os.path.exists(CHECKED) else {}
+    states = {r['id']: r for r in csv.DictReader(open(STATES))}
     n = Counter(); info = {}
     for r in ors:
         vol, part = map(int, r['id'].split('-')[1:3]); m = re.search(r'dated line above: (\S*?);', r['notes'])
@@ -290,8 +293,10 @@ def main():
                 s = month_fn(r).month(); how = how or 'the passage gives no date'
                 how += ', month from the passages before and after it in the same report' if s else ', so left blank'
         r['date_start'] = s
-        flags = unsettled(r['quote'])
-        std = f"auto-extracted from OCR; state from nearby text; verify on page; dated line above: {x['above'] or 'none'}; date: {how}" + (f"; not settled: {', '.join(flags)}" if flags else '')
+        flags = unsettled(r['quote']); fix = states.get(r['id'])
+        if fix: r['state'] = fix['state']; n['state set from the place named'] += 1
+        st = f"state from the place named ({fix['place']})" if fix else 'state from nearby text'
+        std = f"auto-extracted from OCR; {st}; verify on page; dated line above: {x['above'] or 'none'}; date: {how}" + (f"; not settled: {', '.join(flags)}" if flags else '')
         r['notes'] = STD.sub(lambda m: std, r['notes'], count=1) if STD.search(r['notes']) else r['notes']
         n['date: ' + re.sub(r'"the .*?"', '"the Nth"', re.sub(r"'the .*?'", "'the Nth'", re.sub(r'\(.*?\)', '', re.sub(r'from .(?:ult|inst)\S+', 'from ultimo or instant', re.sub(r'says \w+day the \d+', 'names a weekday', how)))))] += 1; n['flagged'] += bool(flags)
         c = checked.get(r['id'])
