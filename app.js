@@ -228,6 +228,14 @@ function firstRun(force) {
 
 // ---------- map ----------
 let map, layers = {}, here = null;
+// Popups must fit inside the map on a phone: cap their height so long ones scroll inside, and keep them clear of
+// the zoom and layer buttons.
+function popupFit() {
+  const mapH = Math.max(320, window.innerHeight * 0.55);
+  L.Popup.mergeOptions({ maxHeight: Math.max(170, Math.round(mapH - 150)), maxWidth: Math.min(320, window.innerWidth - 90),
+    autoPanPaddingTopLeft: L.point(56, 70), autoPanPaddingBottomRight: L.point(56, 24) });
+}
+popupFit(); window.addEventListener('resize', popupFit);
 function initMap() {
   map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([36.2, -86.8], 8);
   // Free, keyless map pictures. Default: USGS aerial photo + USGS road names + USGS creeks (public domain).

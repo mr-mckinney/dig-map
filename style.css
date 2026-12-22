@@ -65,3 +65,5 @@ pre.ex{background:rgba(255,255,255,.06);padding:8px;border-radius:8px;white-spac
 .tablewrap{max-height:50vh;overflow:auto}
 table.plt{width:100%;border-collapse:collapse;font-size:14px}
 table.plt td,table.plt th{border-bottom:1px solid rgba(255,255,255,.12);padding:6px 4px;text-align:left;vertical-align:top}
+
+.leaflet-popup-content.leaflet-popup-scrolled,.leaflet-popup-scrolled{overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:4px}
