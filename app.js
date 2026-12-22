@@ -58,7 +58,7 @@ async function initStore() {
     } catch (e) { console.warn('Shared data off', e); store.mode = 'local'; }
   }
   if (store.mode === 'local') {
-    store.data = LS.get('localdata', store.data);
+    store.data = { ...store.data, ...LS.get('localdata', {}) }; // older saves may lack newer collections
     changed();
   }
   store.ready = true;
