@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Dig Map</title>
+<meta name="theme-color" content="#1d2a1f">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" crossorigin="anonymous" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=p4">
+<link rel="stylesheet" href="finds.css?v=p4">
+</head>
+<body class="look-journal">
+<script src="harness.js?v=p4"></script>
+<script>try{var k=JSON.parse(localStorage.getItem(window.__P+'look'));if(/^(daylight|journal|gps)$/.test(k))document.body.className='look-'+k}catch(e){}</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-hunt" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-research" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5 14.5 4 17.5 4 20 5.5V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0zM12 5.5V19"/></symbol>
+  <symbol id="i-ask" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4.5 4v-4H4zM8 9h8M8 12.5h5"/></symbol>
+  <symbol id="i-dug" viewBox="0 0 24 24"><path d="M9.5 3h5M12 3v10M8 13h8v3.5c0 2.5-2 4-4 5-2-1-4-2.5-4-5z"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-near" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+</defs></svg>
+
+<header id="topbar">
+  <h1>Dig Map</h1>
+  <button id="placeChip" class="chip"></button>
+  <span id="who" class="who"></span>
+  <button id="help" class="small">Help</button>
+  <span id="net" class="net" role="status"></span>
+</header>
+
+<main>
+<section id="hunt">
+  <!-- Today's tally (finds.js fills this; the map makes room when it has content) -->
+  <div id="tallyStrip"></div>
+  <div id="map"></div>
+  <div class="fabs">
+    <button id="dropNote" class="fab"><svg><use href="#i-note"/></svg>Note</button>
+    <button id="dug" class="fab main"><svg><use href="#i-dug"/></svg>Dug it</button>
+    <button id="huntMore" class="fab"><svg><use href="#i-more"/></svg>More</button>
+  </div>
+  <input id="file" type="file" accept=".gpx,.kmz,.kml,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kmz,application/octet-stream" hidden>
+</section>
+
+<section id="research" hidden>
+  <button id="rChip" class="rchip" hidden></button>
+  <div id="rmap"></div>
+  <div class="fabs">
+    <button id="near" class="fab"><svg><use href="#i-near"/></svg>Near me</button>
+    <button id="rList" class="fab"><svg><use href="#i-list"/></svg><span id="rListN">List</span></button>
+    <button id="rFilters" class="fab"><svg><use href="#i-filter"/></svg><span id="rFiltersN">Filters</span></button>
+  </div>
+</section>
+
+<section id="ask" hidden>
+  <div id="chatScroll">
+    <p class="muted">Ask about a place you read about. Claude searches old records, says where it came from, and can add it to your map.</p>
+    <div id="chatLog"></div>
+  </div>
+  <div class="composer">
+    <textarea id="chatIn" rows="3" placeholder="For example: the 7th Ohio diary says they camped at Cooper's mill on Big Creek, 4 miles from Rogersville. Where was that?" aria-label="Your question"></textarea>
+    <div class="row"><button id="chatNew">New chat</button><button id="chatSend" class="brass">Ask</button></div>
+  </div>
+</section>
+</main>
+
+<nav id="tabs">
+  <button id="tab-hunt" class="tab on"><svg><use href="#i-hunt"/></svg>Hunting</button>
+  <button id="tab-research" class="tab"><svg><use href="#i-research"/></svg>Research</button>
+  <button id="tab-ask" class="tab" hidden><svg><use href="#i-ask"/></svg>Ask Claude</button>
+</nav>
+
+<div id="scrim" hidden></div>
+
+<!-- Hunting: everything except Dug it and Note -->
+<div id="moreSheet" class="sheet" role="dialog" aria-label="More" tabindex="-1" hidden>
+  <div class="shead"><h2>More</h2><button class="sclose" data-close>Close</button></div>
+  <div class="sbody">
+    <label class="field"><span>Where are you hunting?</span></label>
+    <div class="bar">
+      <select id="prop" aria-label="Property"></select>
+      <button id="newprop" class="small">New place</button>
+    </div>
+    <details id="placeBox" class="card">
+      <summary>This place: status, metal and settings</summary>
+      <div id="placeInfo"></div>
+    </details>
+    <div class="grid2 acts">
+      <button id="startHunt">Start a hunt</button>
+      <button id="endHunt">End the hunt</button>
+      <button id="upload">Upload Organic Maps</button>
+      <button id="pastNear">Past hunts near me</button>
+      <button id="pastFinds">Add past finds</button>
+      <button id="omHelp">Organic Maps help (free app)</button>
+    </div>
+    <!-- "Today's finds" button (finds.js fills this; tapping a button in it closes this sheet) -->
+    <div id="moreToday" class="acts"></div>
+    <h3>Show on the map</h3>
+    <label class="switch"><input type="checkbox" id="showGaps" checked> Where nobody has been</label>
+    <label class="switch"><input type="checkbox" id="showLeads" checked> Leads</label>
+    <label class="switch"><input type="checkbox" id="showPast" checked> Past finds</label>
+    <div id="legend" class="legend"></div>
+    <h3>Going where there's no signal?</h3>
+    <button id="saveArea" class="wide">Save this area for no signal</button>
+    <h3>Go to a GPS spot</h3>
+    <div class="bar">
+      <input id="hCoords" type="text" placeholder="36.1234, -87.5678" aria-label="GPS coordinates">
+      <button id="hGo" class="small">Go</button>
+    </div>
+    <h3>How Dig Map looks</h3>
+    <div data-looks></div>
+  </div>
+</div>
+
+<!-- Research: filters -->
+<div id="filterSheet" class="sheet" role="dialog" aria-label="Filters" tabindex="-1" hidden>
+  <div class="shead"><h2>Filters</h2><button class="sclose" data-close>Close</button></div>
+  <div class="sbody">
+    <input id="q" type="search" class="wide" placeholder="Search a place, unit or word" aria-label="Search leads">
+    <div class="fgrid">
+      <label class="field"><span>State</span><select id="fState"><option value="">All states</option></select></label>
+      <label class="field"><span>Kind</span><select id="fType">
+        <option value="">All kinds</option>
+        <option value="camp">Camps</option>
+        <option value="winter quarters">Winter quarters</option>
+        <option value="hasty retreat/rout">Fast retreats</option>
+        <option value="battle/skirmish">Fights</option>
+        <option value="march halt/route">Marches</option>
+        <option value="resupply/depot/trading post">Supply depots</option>
+      </select></label>
+      <label class="field"><span>Stars</span><select id="fStars">
+        <option value="0">Any stars</option>
+        <option value="4">4 stars and up</option>
+        <option value="5">5 stars only</option>
+        <option value="-2">Shots in the dark (1 to 2)</option>
+        <option value="fit">Narrowed to a field or area</option>
+        <option value="field">Field level only</option>
+      </select></label>
+      <label class="field"><span>Status</span><select id="fStatus">
+        <option value="">Any status</option>
+        <option value="not yet">Not yet</option>
+        <option value="asked">Asked permission</option>
+        <option value="denied">Permission denied</option>
+        <option value="hunted">Hunted</option>
+        <option value="skip">Skip</option>
+      </select></label>
+    </div>
+    <h3>Close to somewhere</h3>
+    <div class="fgrid">
+      <label class="field"><span>How far</span><select id="radius">
+        <option value="30">30 miles</option><option value="50" selected>50 miles</option><option value="100">100 miles</option><option value="250">250 miles</option><option value="0">No limit</option>
+      </select></label>
+      <div class="field"><span>A drive you're taking</span><button id="route" class="wide">Along my route</button></div>
+    </div>
+    <div class="bar">
+      <input id="rCoords" type="text" placeholder="GPS, like 36.1234, -87.5678" aria-label="GPS coordinates">
+      <button id="rGo" class="small">Search here</button>
+    </div>
+    <h3>Show on the map</h3>
+    <label class="switch"><input type="checkbox" id="rHeat" checked> Hotspots</label>
+    <label class="switch"><input type="checkbox" id="rRough" checked> Rough spots (dashed rings)</label>
+    <label class="switch"><input type="checkbox" id="rUnchecked"> Unchecked computer-read mentions</label>
+  </div>
+  <div class="sfoot"><button id="fClear">Clear all</button><button id="fDone" class="brass">Show leads</button></div>
+</div>
+
+<!-- Research: the list -->
+<div id="listSheet" class="sheet" role="dialog" aria-label="Leads" tabindex="-1" hidden>
+  <div class="shead"><h2>Leads</h2><button class="sclose" data-close>Close</button></div>
+  <div class="sbody">
+    <p id="rcount" class="muted"></p>
+    <div id="leads"></div>
+  </div>
+</div>
+
+<!-- One lead, from a pin or a list card -->
+<div id="leadPanel" class="sheet half" role="dialog" aria-label="Lead" tabindex="-1" hidden>
+  <div class="shead"><h2 id="leadName"></h2><button class="sclose" data-close>Close</button></div>
+  <div class="sbody" id="leadBody"></div>
+</div>
+
+<div id="dlg" class="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><div id="dlgBody"></div></div></div>
+
+<script src="config.js?v=p4"></script>
+<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
+<script type="module" src="app.js?v=p4"></script>
+<script type="module" src="finds.js?v=p4"></script>
+</body>
+</html>
