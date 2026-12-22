@@ -1,0 +1,510 @@
+// Dig Map: shared hunting map + research leads for a family of metal detectorists.
+// Data: Firebase Firestore under families/{code}/... (code comes from the family link).
+// Without Firebase config the app still runs on this phone only (local storage).
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS = ['Button','Bullet','Plate/buckle','Coin','Relic','Bottle/glass','Big iron','Trash','Other'];
+const METALS = ['Iron','Brass/copper','Lead','Silver','Other'];
+const CAT_METAL = {Button:'Brass/copper',Bullet:'Lead','Plate/buckle':'Brass/copper','Big iron':'Iron',Coin:'',Trash:''};
+const COLORS = ['#e8c15a','#4fc3f7','#f06292','#81c784','#ffb74d','#ba68c8'];
+const STATUS = ['not yet','asked','denied','hunted','skip'];
+const STATUS_LABEL = {'not yet':'Not yet','asked':'Asked permission','denied':'Permission denied','hunted':'Hunted','skip':'Skip'};
+
+// ---------- local settings ----------
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('digmap.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('digmap.' + k, JSON.stringify(v)); } catch {} }
+};
+function familyCode() {
+  const m = location.hash.match(/f=([A-Za-z0-9]{24,})/);
+  if (m) { LS.set('family', m[1]); return m[1]; }
+  return LS.get('family', '');
+}
+const me = LS.get('me', null); // {id,name,color,swingIn}
+
+// ---------- storage layer (Firestore or local fallback) ----------
+const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {} }, listeners: [] };
+let fb = null;
+async function initStore() {
+  const cfg = window.DIGMAP_CONFIG?.firebase;
+  const code = familyCode();
+  if (cfg && code) {
+    try {
+      const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+      const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+      const app = appMod.initializeApp(cfg);
+      const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
+      fb = { fs, db, code };
+      store.mode = 'shared';
+      for (const col of Object.keys(store.data)) {
+        fs.onSnapshot(fs.collection(db, 'families', code, col), snap => {
+          snap.docChanges().forEach(ch => {
+            if (ch.type === 'removed') delete store.data[col][ch.doc.id];
+            else store.data[col][ch.doc.id] = ch.doc.data();
+          });
+          changed();
+        }, err => console.warn(col, err));
+      }
+    } catch (e) { console.warn('Shared data off', e); store.mode = 'local'; }
+  }
+  if (store.mode === 'local') {
+    store.data = LS.get('localdata', store.data);
+    changed();
+  }
+  store.ready = true;
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+async function put(col, id, obj) {
+  store.data[col][id] = obj;
+  if (fb) await fb.fs.setDoc(fb.fs.doc(fb.db, 'families', fb.code, col, id), obj).catch(e => toast('Saved on this phone; will sync when signal returns.'));
+  else LS.set('localdata', store.data);
+  changed();
+}
+async function del(col, id) {
+  delete store.data[col][id];
+  if (fb) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'families', fb.code, col, id)).catch(() => {});
+  else LS.set('localdata', store.data);
+  changed();
+}
+let changeTimer = 0;
+function changed() { clearTimeout(changeTimer); changeTimer = setTimeout(() => { drawHunt(); drawLeads(); }, 120); }
+
+// ---------- dialogs ----------
+function dialog(html, bind) {
+  $('dlgBody').innerHTML = html; $('dlg').hidden = false;
+  bind?.($('dlgBody'));
+}
+function close() { $('dlg').hidden = true; $('dlgBody').innerHTML = ''; }
+function toast(msg) {
+  const t = document.createElement('div'); t.textContent = msg;
+  Object.assign(t.style, { position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', background: '#e8c15a', color: '#1b1608', padding: '12px 18px', borderRadius: '12px', zIndex: 3000, fontWeight: 700, maxWidth: '90vw' });
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+}
+
+// ---------- checklists (Android) ----------
+const FIRST_STEPS = [
+  'Install <b>Organic Maps</b> from the Play Store. It is free.',
+  'Open Organic Maps once. When it asks about location, choose <b>Allow</b>.',
+  'Let Organic Maps use location all the time: open phone <b>Settings</b>, tap <b>Apps</b>, tap <b>Organic Maps</b>, tap <b>Permissions</b>, tap <b>Location</b>, choose <b>Allow all the time</b>.',
+  'Stop the phone from pausing it to save battery. In the same Organic Maps page in Settings, tap <b>Battery</b> (Samsung: <b>Battery</b>, then <b>Unrestricted</b>. Pixel: <b>App battery usage</b>, then <b>Unrestricted</b>).',
+  'Back in this app, tap the three dots in the top corner of Chrome and choose <b>Add to Home screen</b>, so Dig Map has its own icon.'
+];
+const START_STEPS = [
+  'Pick the place you are hunting at the top of the Hunting tab (or tap <b>New place</b>).',
+  'Open <b>Organic Maps</b>.',
+  'Tap the <b>menu button</b> (three lines, bottom right) and tap <b>Record track</b>. You will see a recording sign at the top.',
+  'Lock your phone and put it in your pocket. It keeps recording.',
+  'When you dig something, open Dig Map and tap <b>Dug target</b>. (Or drop a pin in Organic Maps and name it, like "button".)'
+];
+const END_STEPS = [
+  'Open <b>Organic Maps</b>, tap the <b>menu button</b>, and tap <b>Stop recording</b>. Save the track.',
+  'Tap the <b>star</b> button (Bookmarks and tracks). Next to the list with today\'s track, tap the <b>three dots</b> and choose <b>Export GPX</b>.',
+  'Choose <b>Save to Files</b> or <b>Downloads</b>.',
+  'Come back to Dig Map and tap <b>Upload Organic Maps</b>. Pick the file you just saved.',
+  'Next, a quick ground report: a few taps about how the ground was today.'
+];
+function checklist(title, steps, done) {
+  dialog(`<h2>${esc(title)}</h2>${steps.map((s, i) => `<label class="step"><input type="checkbox" data-i="${i}"><span>${s}</span></label>`).join('')}
+    <div class="row"><button id="ckLater">Later</button><button id="ckDone" class="brass" disabled>All done</button></div>`, b => {
+    const boxes = [...b.querySelectorAll('input[type=checkbox]')];
+    boxes.forEach(x => x.onchange = () => { $('ckDone').disabled = !boxes.every(y => y.checked); });
+    $('ckLater').onclick = close;
+    $('ckDone').onclick = () => { close(); done?.(); };
+  });
+}
+function firstRun() {
+  if (me) return;
+  dialog(`<h2>Welcome to Dig Map</h2>
+    <label class="field"><span>Your name</span><input id="nm" type="text" autocomplete="name"></label>
+    <label class="field"><span>How wide is your detector swing? Measure with a tape, in inches</span><input id="sw" type="number" inputmode="numeric" value="36" min="6" max="120"></label>
+    <label class="field"><span>Your color on the map</span><select id="cl">${COLORS.map((c, i) => `<option value="${c}">${['Gold', 'Blue', 'Pink', 'Green', 'Orange', 'Purple'][i]}</option>`).join('')}</select></label>
+    <div class="row"><button id="go" class="brass">Next</button></div>`, () => {
+    $('go').onclick = async () => {
+      const name = $('nm').value.trim(); if (!name) { $('nm').focus(); return; }
+      const p = { id: uid(), name, color: $('cl').value, swingIn: Math.max(6, +$('sw').value || 36) };
+      LS.set('me', p); await put('people', p.id, p);
+      checklist('One-time setup', FIRST_STEPS, () => location.reload());
+    };
+  });
+}
+
+// ---------- map ----------
+let map, layers = {}, here = null;
+function initMap() {
+  map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([36.2, -86.8], 8);
+  L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/{z}/{y}/{x}', {
+    maxNativeZoom: 16, maxZoom: 21, attribution: 'Imagery and labels: USGS The National Map, USDA NAIP'
+  }).addTo(map);
+  layers.gaps = L.layerGroup().addTo(map);
+  layers.tracks = L.layerGroup().addTo(map);
+  layers.finds = L.layerGroup().addTo(map);
+  layers.leads = L.layerGroup().addTo(map);
+  layers.me = L.layerGroup().addTo(map);
+  map.on('zoomend', () => drawHunt());
+  if ('geolocation' in navigator) {
+    navigator.geolocation.watchPosition(p => {
+      here = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
+      layers.me.clearLayers();
+      L.circle([here.lat, here.lon], { radius: here.acc, color: '#4fc3f7', weight: 1, fillOpacity: .12 }).addTo(layers.me);
+      L.circleMarker([here.lat, here.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#2196f3', fillOpacity: 1 }).addTo(layers.me).bindTooltip('You are here');
+      if (!map._centeredOnMe) { map.setView([here.lat, here.lon], 17); map._centeredOnMe = true; }
+    }, () => {}, { enableHighAccuracy: true, maximumAge: 5000 });
+  }
+}
+// meters per screen pixel at a latitude and zoom
+const mpp = (lat, z) => 156543.03392 * Math.cos(lat * Math.PI / 180) / 2 ** z;
+
+// ---------- geometry ----------
+const R = 6371000;
+function dist(a, b) { const p = Math.PI / 180, dl = (b[0] - a[0]) * p, dn = (b[1] - a[1]) * p; const x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * p) * Math.cos(b[0] * p) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
+// Smooth GPS wobble: drop jumps faster than a walk, then average each point with its neighbors, then thin to ~2 m spacing.
+function smooth(pts) {
+  const out = [];
+  for (const p of pts) {
+    const last = out[out.length - 1];
+    if (last && p[2] && last[2]) { const dt = (p[2] - last[2]) / 1000; if (dt > 0 && dist(last, p) / dt > 3) continue; }
+    out.push(p);
+  }
+  const avg = out.map((p, i) => { const a = out[Math.max(0, i - 2)], b = out[Math.min(out.length - 1, i + 2)], c = out[Math.max(0, i - 1)], d = out[Math.min(out.length - 1, i + 1)]; return [(a[0] + b[0] + c[0] + d[0] + p[0]) / 5, (a[1] + b[1] + c[1] + d[1] + p[1]) / 5, p[2] || 0]; });
+  const thin = [];
+  for (const p of avg) if (!thin.length || dist(thin[thin.length - 1], p) >= 2) thin.push(p);
+  return thin;
+}
+// grid of cells inside the area people walked, marking cells nobody's swing covered
+function gapCells(tracks) {
+  const pts = tracks.flatMap(t => t.pts);
+  if (pts.length < 10) return [];
+  const lat0 = pts[0][0], kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
+  const xy = p => [(p[1] - pts[0][1]) * kx, (p[0] - lat0) * ky];
+  const P = pts.map(xy);
+  const hull = convexHull(P);
+  if (hull.length < 3) return [];
+  const xs = hull.map(h => h[0]), ys = hull.map(h => h[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const area = (maxX - minX) * (maxY - minY);
+  const cell = Math.max(3, Math.sqrt(area / 6000));
+  // bucket track segments for quick lookups
+  const B = 20, buckets = new Map(), key = (x, y) => Math.floor(x / B) + ',' + Math.floor(y / B);
+  for (const t of tracks) {
+    const half = (t.swingIn || 36) * 0.0254 / 2, s = t.pts.map(xy);
+    for (let i = 1; i < s.length; i++) {
+      const a = s[i - 1], b = s[i], seg = [a, b, half];
+      for (let x = Math.min(a[0], b[0]) - half; x <= Math.max(a[0], b[0]) + half + B; x += B)
+        for (let y = Math.min(a[1], b[1]) - half; y <= Math.max(a[1], b[1]) + half + B; y += B) {
+          const k = key(x, y); if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(seg);
+        }
+    }
+  }
+  const out = [];
+  for (let x = minX; x < maxX; x += cell) for (let y = minY; y < maxY; y += cell) {
+    const c = [x + cell / 2, y + cell / 2];
+    if (!inPoly(c, hull)) continue;
+    const segs = buckets.get(key(c[0], c[1])) || [];
+    if (segs.some(([a, b, h]) => segDist(c, a, b) <= h + cell / 2)) continue;
+    out.push([[lat0 + y / ky, pts[0][1] + x / kx], [lat0 + (y + cell) / ky, pts[0][1] + (x + cell) / kx]]);
+  }
+  return out;
+}
+function segDist(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy; let t = l ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); }
+function convexHull(P) { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = []; for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); } for (const q of p.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); } return lo.slice(0, -1).concat(up.slice(0, -1)); }
+function inPoly(p, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+
+// ---------- places ----------
+function currentPlace() { return LS.get('place', ''); }
+function placeOptions() {
+  const sel = $('prop'), cur = currentPlace();
+  const places = Object.entries(store.data.places).sort((a, b) => (a[1].name || '').localeCompare(b[1].name || ''));
+  sel.innerHTML = `<option value="">Pick a place</option>` + places.map(([id, p]) => `<option value="${esc(id)}"${id === cur ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+}
+function newPlace(cb) {
+  dialog(`<h2>New place</h2>
+    <label class="field"><span>Name it (for example "Johnson farm, back field")</span><input id="pn" type="text"></label>
+    <div class="row"><button id="pc">Cancel</button><button id="ps" class="brass">Save</button></div>`, () => {
+    $('pc').onclick = close;
+    $('ps').onclick = async () => {
+      const name = $('pn').value.trim(); if (!name) return;
+      const id = uid(); const c = here ? [here.lat, here.lon] : (map ? [map.getCenter().lat, map.getCenter().lng] : null);
+      await put('places', id, { name, center: c, created: Date.now(), status: 'hunted', notes: '', settings: [] });
+      LS.set('place', id); close(); placeOptions(); cb?.();
+    };
+  });
+}
+
+// ---------- dug target ----------
+function dug() {
+  const place = currentPlace();
+  if (!place) { newPlace(dug); return; }
+  const pos = here ? { lat: here.lat, lon: here.lon, acc: Math.round(here.acc) } : null;
+  if (!pos) { toast('Waiting for GPS. Step outside and try again in a moment.'); return; }
+  dialog(`<h2>What did you dig?</h2><div class="grid2">${CATS.map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <details style="margin-top:12px"><summary>Add more (optional)</summary>
+      <label class="field"><span>Metal</span><select id="dm"><option value="">Not sure</option>${METALS.map(m => `<option>${m}</option>`).join('')}</select></label>
+      <label class="field"><span>Depth in inches</span><input id="dd" type="number" inputmode="numeric"></label>
+      <label class="field"><span>Note</span><input id="dn" type="text"></label>
+    </details><div class="row"><button id="dc">Cancel</button></div>`, b => {
+    $('dc').onclick = close;
+    b.querySelectorAll('[data-c]').forEach(btn => btn.onclick = async () => {
+      const cat = btn.dataset.c;
+      const f = { place, cat, metal: $('dm').value || CAT_METAL[cat] || '', depth: +$('dd').value || null, note: $('dn').value.trim(), lat: pos.lat, lon: pos.lon, acc: pos.acc, at: Date.now(), by: me?.id || '', byName: me?.name || '', source: 'app' };
+      await put('finds', uid(), f); close(); toast(cat + ' saved');
+    });
+  });
+}
+
+// ---------- Organic Maps upload ----------
+function catFromName(n) {
+  const s = (n || '').toLowerCase();
+  const map = [['button', 'Button'], ['bullet', 'Bullet'], ['minie', 'Bullet'], ['ball', 'Bullet'], ['plate', 'Plate/buckle'], ['buckle', 'Plate/buckle'], ['coin', 'Coin'], ['penny', 'Coin'], ['quarter', 'Coin'], ['dime', 'Coin'], ['bottle', 'Bottle/glass'], ['glass', 'Bottle/glass'], ['iron', 'Big iron'], ['shell', 'Big iron'], ['trash', 'Trash'], ['relic', 'Relic']];
+  for (const [k, v] of map) if (s.includes(k)) return v;
+  return 'Other';
+}
+async function readFileAsGeo(file) {
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.geojson') || name.endsWith('.json')) return JSON.parse(await file.text());
+  let xmlText;
+  if (name.endsWith('.kmz')) { const zip = await JSZip.loadAsync(file); const kml = Object.keys(zip.files).find(f => f.toLowerCase().endsWith('.kml')); xmlText = await zip.files[kml].async('string'); }
+  else xmlText = await file.text();
+  const dom = new DOMParser().parseFromString(xmlText, 'text/xml');
+  return name.endsWith('.gpx') ? toGeoJSON.gpx(dom) : toGeoJSON.kml(dom);
+}
+async function upload(file) {
+  const place = currentPlace();
+  if (!place) { toast('Pick or add the place first.'); return; }
+  let gj; try { gj = await readFileAsGeo(file); } catch (e) { toast('That file could not be read. Use Export GPX in Organic Maps.'); return; }
+  let nT = 0, nF = 0;
+  for (const f of gj.features || []) {
+    const g = f.geometry; if (!g) continue;
+    const times = f.properties?.coordinateProperties?.times;
+    if (g.type === 'LineString' || g.type === 'MultiLineString') {
+      const lines = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
+      const tl = times && (Array.isArray(times[0]) ? times : [times]);
+      for (const [li, line] of lines.entries()) {
+        const raw = line.map((c, i) => [c[1], c[0], tl?.[li]?.[i] ? Date.parse(tl[li][i]) : 0]);
+        const pts = smooth(raw);
+        if (pts.length < 2) continue;
+        // keep each saved track well under the database's 1 MB document limit
+        for (let s = 0; s < pts.length; s += 15000) {
+          const chunk = pts.slice(s, s + 15000).map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]);
+          await put('tracks', uid(), { place, by: me?.id || '', byName: me?.name || '', color: me?.color || COLORS[0], swingIn: me?.swingIn || 36, day: dayOf(raw[0][2] || Date.now()), at: raw[0][2] || Date.now(), flat: chunk.flat(), name: f.properties?.name || '' });
+          nT++;
+        }
+      }
+    } else if (g.type === 'Point') {
+      const nm = f.properties?.name || '';
+      await put('finds', uid(), { place, cat: catFromName(nm), metal: CAT_METAL[catFromName(nm)] || '', note: nm, lat: g.coordinates[1], lon: g.coordinates[0], acc: null, at: Date.parse(f.properties?.time || '') || Date.now(), by: me?.id || '', byName: me?.name || '', source: 'organic maps' });
+      nF++;
+    }
+  }
+  toast(`Added ${nT} path${nT === 1 ? '' : 's'} and ${nF} find${nF === 1 ? '' : 's'}`);
+}
+function dayOf(t) { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+
+// ---------- draw hunting map ----------
+const hidden = new Set(LS.get('hiddenHunts', []));
+function placeTracks(place) { return Object.entries(store.data.tracks).filter(([, t]) => t.place === place).map(([id, t]) => ({ id, ...t, pts: unflat(t.flat) })); }
+function unflat(a) { const o = []; for (let i = 0; i + 1 < (a || []).length; i += 2) o.push([a[i], a[i + 1]]); return o; }
+function drawHunt() {
+  if (!map) return;
+  placeOptions();
+  const place = currentPlace();
+  layers.tracks.clearLayers(); layers.finds.clearLayers(); layers.gaps.clearLayers(); layers.leads.clearLayers();
+  const z = map.getZoom();
+  const tracks = placeTracks(place).filter(t => !hidden.has(t.day + '|' + t.by));
+  for (const t of tracks) {
+    const w = Math.max(2, (t.swingIn || 36) * 0.0254 / mpp(t.pts[0][0], z));
+    L.polyline(t.pts, { color: t.color, weight: w, opacity: .55, lineCap: 'round', lineJoin: 'round' }).addTo(layers.tracks).bindTooltip(`${esc(t.byName)}, ${esc(t.day)}`);
+  }
+  if ($('showGaps').checked && tracks.length) {
+    for (const b of gapCells(tracks)) L.rectangle(b, { stroke: false, fillColor: '#d95d39', fillOpacity: .28, interactive: false }).addTo(layers.gaps);
+  }
+  const finds = Object.values(store.data.finds).filter(f => f.place === place && !hidden.has(dayOf(f.at) + '|' + f.by));
+  for (const f of finds) {
+    const col = f.cat === 'Trash' ? '#9e9e9e' : f.cat === 'Big iron' ? '#8d6e63' : '#ffffff';
+    L.circleMarker([f.lat, f.lon], { radius: 7, color: '#111', weight: 2, fillColor: col, fillOpacity: 1 }).addTo(layers.finds)
+      .bindPopup(`<b>${esc(f.cat)}</b><br>${esc(f.byName)}, ${esc(new Date(f.at).toLocaleString())}${f.metal ? '<br>Metal: ' + esc(f.metal) : ''}${f.depth ? '<br>Depth: ' + esc(f.depth) + ' in' : ''}${f.note ? '<br>' + esc(f.note) : ''}`);
+  }
+  if ($('showLeads').checked) for (const l of LEADS.filter(l => l.lat)) {
+    L.circleMarker([l.lat, l.lon], { radius: 6, color: '#e8c15a', weight: 2, fillColor: '#1d2a1f', fillOpacity: .9 }).addTo(layers.leads).bindPopup(leadHTML(l));
+  }
+  const people = {}; tracks.forEach(t => people[t.byName] = t.color);
+  $('legend').innerHTML = Object.entries(people).map(([n, c]) => `<span><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('') + (tracks.length ? '<span><i style="background:#d95d39;opacity:.6"></i>Nobody has been here</span>' : '');
+  drawPlaceBox(place);
+}
+function drawPlaceBox(place) {
+  const p = store.data.places[place];
+  if (!p) { $('placeInfo').innerHTML = '<p class="muted">Pick a place first.</p>'; return; }
+  const finds = Object.values(store.data.finds).filter(f => f.place === place);
+  const metals = {}; finds.forEach(f => { if (f.cat !== 'Trash') metals[f.metal || 'Not sure'] = (metals[f.metal || 'Not sure'] || 0) + 1; });
+  const cats = {}; finds.forEach(f => cats[f.cat] = (cats[f.cat] || 0) + 1);
+  const total = Object.values(metals).reduce((a, b) => a + b, 0);
+  const iron = metals['Iron'] || 0;
+  const hunts = {}; [...placeTracks(place), ...finds.map(f => ({ day: dayOf(f.at), by: f.by, byName: f.byName }))].forEach(h => hunts[h.day + '|' + h.by] = h);
+  $('placeInfo').innerHTML = `
+    <label class="field"><span>Status</span><select id="pst">${STATUS.map(s => `<option value="${s}"${p.status === s ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select></label>
+    <label class="field"><span>How did it go?</span><select id="prt">${['', 'Bust', 'Fair', 'Good', 'Great'].map(r => `<option${p.rating === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
+    <p><b>Finds:</b> ${Object.entries(cats).map(([c, n]) => `${esc(c)} ${n}`).join(', ') || 'none yet'}</p>
+    <p><b>Metal here:</b> ${total ? Object.entries(metals).map(([m, n]) => `${esc(m)} ${Math.round(100 * n / total)}%`).join(', ') : 'none yet'}${total ? ` (iron ${Math.round(100 * iron / total)}%, everything else ${100 - Math.round(100 * iron / total)}%)` : ''}</p>
+    ${(() => { const g = Object.values(store.data.hunts).filter(h => h.place === place).sort((a, b) => b.at - a.at); return g.length ? `<p><b>Ground reports</b></p><table><tr><th>Day</th><th>Ground</th><th>Rain 3 days</th><th>Finds</th><th>Enjoyed</th></tr>${g.slice(0, 20).map(h => `<tr><td>${esc(h.day)}</td><td>${esc([h.moisture, h.hardness, h.rocks, h.cover].filter(Boolean).join(', '))}</td><td>${h.rainIn != null ? esc(h.rainIn) + ' in' : ''}</td><td>${esc(h.rating || '')}</td><td>${h.enjoy ? '★'.repeat(h.enjoy) : ''}${h.enjoyWhy ? ' ' + esc(h.enjoyWhy) : ''}</td></tr>`).join('')}</table>` : ''; })()}
+    <label class="field"><span>Detector settings that worked here</span><textarea id="pset" rows="3">${esc(p.notes || '')}</textarea></label>
+    <p><b>Past hunts shown on the map</b> (untick to hide)</p>
+    ${Object.values(hunts).sort((a, b) => b.day.localeCompare(a.day)).map(h => `<label class="step" style="font-size:16px;margin:6px 0"><input type="checkbox" data-h="${esc(h.day + '|' + h.by)}"${hidden.has(h.day + '|' + h.by) ? '' : ' checked'}><span>${esc(h.day)}, ${esc(h.byName)}</span></label>`).join('') || '<p class="muted">No hunts yet.</p>'}
+    <div class="row"><button id="psave" class="brass">Save</button><button id="pback">Back up everything</button></div>`;
+  $('psave').onclick = async () => { await put('places', place, { ...p, status: $('pst').value, rating: $('prt').value, notes: $('pset').value }); toast('Saved'); };
+  $('placeInfo').querySelectorAll('[data-h]').forEach(x => x.onchange = () => { x.checked ? hidden.delete(x.dataset.h) : hidden.add(x.dataset.h); LS.set('hiddenHunts', [...hidden]); drawHunt(); });
+  $('pback').onclick = backup;
+}
+function backup() {
+  const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), data: store.data }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `dig-map-backup-${dayOf(Date.now())}.json`; a.click();
+}
+
+// save the visible area's map pictures for places with no signal
+async function saveArea() {
+  const b = map.getBounds(), urls = [];
+  for (let z = Math.max(12, map.getZoom() - 1); z <= 16; z++) {
+    const t = (lat, lon) => [Math.floor((lon + 180) / 360 * 2 ** z), Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z)];
+    const [x0, y0] = t(b.getNorth(), b.getWest()), [x1, y1] = t(b.getSouth(), b.getEast());
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(`https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/${z}/${y}/${x}`);
+  }
+  if (urls.length > 1500) { toast('Zoom in closer to the field first.'); return; }
+  const c = await caches.open('digmap-tiles-v1'); let n = 0;
+  for (const u of urls) { try { if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); } n++; } catch {} }
+  toast(`Saved ${n} map pieces for this area`);
+}
+
+// ---------- ground report (after each hunt) ----------
+const GROUND = [
+  ['moisture', 'How wet was the ground?', ['Dry', 'Damp', 'Wet', 'Muddy']],
+  ['hardness', 'How hard was it to dig?', ['Soft', 'Firm', 'Hard']],
+  ['rocks', 'How rocky?', ['No rocks', 'Some rocks', 'Lots of rocks']],
+  ['cover', 'What was the ground like?', ['Plowed', 'Pasture or grass', 'Woods', 'Yard', 'Creek or bank']],
+  ['rating', 'How were the finds?', ['Bust', 'Fair', 'Good', 'Great']],
+  ['enjoy', 'Did you enjoy this hunt?', ['★', '★★', '★★★', '★★★★', '★★★★★']]
+];
+async function rainLast3Days(lat, lon) {
+  // Open-Meteo: free weather history, no key needed (non-commercial use).
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&daily=precipitation_sum&past_days=3&forecast_days=1&precipitation_unit=inch&timezone=auto`);
+    const j = await r.json(); const v = j.daily.precipitation_sum.slice(0, 4).reduce((a, b) => a + (b || 0), 0);
+    return Math.round(v * 100) / 100;
+  } catch { return null; }
+}
+function groundReport() {
+  const place = currentPlace(); if (!place) { toast('Pick the place first.'); return; }
+  const ans = {};
+  dialog(`<h2>Ground report</h2>${GROUND.map(([k, q, opts]) => `<p style="margin:14px 0 6px"><b>${esc(q)}</b></p><div class="grid2">${opts.map(o => `<button data-k="${k}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`).join('')}
+    <p id="rain" class="muted">Looking up recent rain...</p>
+    <label class="field"><span>Why that many stars? (optional)</span><input id="ge" type="text"></label>
+    <label class="field"><span>Anything else? (detector settings, what worked)</span><input id="gn" type="text"></label>
+    <div class="row"><button id="gc">Skip</button><button id="gs" class="brass">Save</button></div>`, b => {
+    b.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { ans[x.dataset.k] = x.dataset.v; b.querySelectorAll(`[data-k="${x.dataset.k}"]`).forEach(y => y.classList.toggle('brass', y === x)); });
+    const p = store.data.places[place]; const c = here ? [here.lat, here.lon] : p?.center;
+    if (c) rainLast3Days(c[0], c[1]).then(v => { ans.rainIn = v; $('rain') && ($('rain').textContent = v == null ? 'Could not look up rain (no signal).' : `Rain in the last 3 days here: ${v} inches.`); });
+    else $('rain').textContent = '';
+    $('gc').onclick = close;
+    $('gs').onclick = async () => {
+      await put('hunts', uid(), { place, day: dayOf(Date.now()), at: Date.now(), by: me?.id || '', byName: me?.name || '', ...ans, enjoy: ans.enjoy ? ans.enjoy.length : null, enjoyWhy: $('ge').value.trim(), note: $('gn').value.trim() });
+      if (ans.rating) await put('places', place, { ...p, rating: ans.rating, status: 'hunted' });
+      close(); toast('Ground report saved');
+    };
+  });
+}
+
+// ---------- past hunts near me ----------
+function pastNear() {
+  const rows = Object.entries(store.data.places).map(([id, p]) => {
+    const finds = Object.values(store.data.finds).filter(f => f.place === id && f.cat !== 'Trash');
+    const days = [...placeTracks(id).map(t => t.day), ...Object.values(store.data.finds).filter(f => f.place === id).map(f => dayOf(f.at))].sort();
+    const cats = {}; finds.forEach(f => cats[f.cat] = (cats[f.cat] || 0) + 1);
+    const d = here && p.center ? dist([here.lat, here.lon], p.center) / 1609.34 : null;
+    const ej = Object.values(store.data.hunts).filter(h => h.place === id && h.enjoy).sort((a, b) => b.at - a.at)[0];
+    return { id, p, d, last: days[days.length - 1], cats, enjoy: ej?.enjoy, why: ej?.enjoyWhy };
+  }).filter(r => r.last).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
+  dialog(`<h2>Past hunts near me</h2>${rows.length ? rows.slice(0, 30).map(r => `<button class="lead" style="width:100%;text-align:left" data-p="${esc(r.id)}"><b>${esc(r.p.name)}</b>${r.d != null ? ` <span class="muted">${r.d.toFixed(1)} miles</span>` : ''}${r.enjoy ? ` <span class="stars">${'★'.repeat(r.enjoy)}</span>${r.why ? ` <span class="muted">${esc(r.why)}</span>` : ''}` : ''}<br><span class="muted">Last hunted ${esc(r.last)}. ${Object.entries(r.cats).map(([c, n]) => `${esc(c)} ${n}`).join(', ') || 'No finds logged'}</span></button>`).join('') : '<p class="muted">No past hunts saved yet.</p>'}
+    <div class="row"><button id="pnc">Close</button></div>`, b => {
+    $('pnc').onclick = close;
+    b.querySelectorAll('[data-p]').forEach(x => x.onclick = () => {
+      const id = x.dataset.p; LS.set('place', id);
+      [...hidden].filter(h => true).forEach(h => hidden.delete(h)); LS.set('hiddenHunts', []);
+      const p = store.data.places[id]; close(); showTab('hunt'); if (p?.center) map.setView(p.center, 17); drawHunt();
+    });
+  });
+}
+
+// ---------- research ----------
+let LEADS = [];
+const STAR = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+function leadHTML(l) {
+  const st = store.data.leadStatus[l.id]?.status || 'not yet';
+  return `<div class="lead"><h3>${esc(l.place || 'Unnamed place')}${l.county ? ', ' + esc(l.county) + ' County' : ''}, ${esc(l.state)}</h3>
+    <div><span class="stars" title="${l.stars} of 5">${STAR(l.stars)}</span> <span class="pill">${esc(l.type)}</span>${l.hurried === 'yes' ? '<span class="pill">left in a hurry</span>' : ''}<span class="pill">${esc(l.date || 'date unknown')}</span></div>
+    ${l.quote ? `<blockquote>${esc(l.quote)}</blockquote>` : ''}
+    ${l.notes ? `<p class="muted">${esc(l.notes)}</p>` : ''}
+    <p class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}${l.url && /^https:\/\//.test(l.url) ? ` <a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}</p>
+    <label>Status <select data-lead="${esc(l.id)}">${STATUS.map(s => `<option value="${s}"${st === s ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select></label>
+    ${l.dist != null ? `<p class="muted">${l.dist.toFixed(1)} miles away (straight line)</p>` : ''}</div>`;
+}
+let geoFilter = null; // {kind:'near'|'route', ...}
+function drawLeads() {
+  if (!LEADS.length) return;
+  const q = $('q').value.trim().toLowerCase(), fs = $('fState').value, ft = $('fType').value, fst = +$('fStars').value, fstat = $('fStatus').value;
+  let list = LEADS.filter(l => (!fs || l.state === fs) && (!ft || l.type === ft) && (fst >= 0 ? l.stars >= fst : l.stars <= -fst) && (!fstat || (store.data.leadStatus[l.id]?.status || 'not yet') === fstat) && (!q || (l.place + ' ' + l.quote + ' ' + l.title + ' ' + l.county).toLowerCase().includes(q)));
+  list.forEach(l => l.dist = null);
+  if (geoFilter) {
+    const mi = +$('radius').value;
+    list = list.filter(l => l.lat).map(l => {
+      if (geoFilter.kind === 'near') l.dist = dist([geoFilter.lat, geoFilter.lon], [l.lat, l.lon]) / 1609.34;
+      else l.dist = routeDist(geoFilter, l) / 1609.34;
+      return l;
+    }).filter(l => l.dist <= mi).sort((a, b) => a.dist - b.dist);
+  } else list.sort((a, b) => b.stars - a.stars);
+  const shown = list.slice(0, 200);
+  $('rcount').textContent = `${list.length} leads${list.length > 200 ? ', showing the first 200' : ''}${geoFilter ? '' : ''}. Leads without a map spot yet can't show up in distance searches.`;
+  $('leads').innerHTML = shown.map(leadHTML).join('');
+  $('leads').querySelectorAll('[data-lead]').forEach(s => s.onchange = () => put('leadStatus', s.dataset.lead, { status: s.value, at: Date.now(), by: me?.name || '' }));
+}
+function routeDist(r, l) { // straight-line corridor between two points
+  const kx = Math.cos(r.a[0] * Math.PI / 180) * 111320, ky = 110540, xy = p => [p[1] * kx, p[0] * ky];
+  return segDist(xy([l.lat, l.lon]), xy(r.a), xy(r.b));
+}
+async function loadLeads() {
+  try { LEADS = await (await fetch('leads.json')).json(); } catch { LEADS = []; }
+  const states = [...new Set(LEADS.map(l => l.state))].sort();
+  $('fState').innerHTML = '<option value="">All states</option>' + states.map(s => `<option>${esc(s)}</option>`).join('');
+  drawLeads();
+}
+
+// ---------- wiring ----------
+function showTab(t) {
+  $('hunt').hidden = t !== 'hunt'; $('research').hidden = t !== 'research';
+  $('tab-hunt').classList.toggle('on', t === 'hunt'); $('tab-research').classList.toggle('on', t === 'research');
+  if (t === 'hunt') setTimeout(() => map?.invalidateSize(), 50);
+}
+{
+  $('tab-hunt').onclick = () => showTab('hunt');
+  $('tab-research').onclick = () => showTab('research');
+  $('prop').onchange = e => { LS.set('place', e.target.value); const p = store.data.places[e.target.value]; if (p?.center) map.setView(p.center, 17); drawHunt(); };
+  $('newprop').onclick = () => newPlace();
+  $('dug').onclick = dug;
+  $('startHunt').onclick = () => checklist('Start a hunt', START_STEPS, () => toast('Happy hunting'));
+  $('endHunt').onclick = () => checklist('End the hunt', END_STEPS, groundReport);
+  $('pastNear').onclick = pastNear;
+  $('upload').onclick = () => $('file').click();
+  $('file').onchange = e => { const f = e.target.files[0]; if (f) upload(f); e.target.value = ''; };
+  $('showGaps').onchange = drawHunt; $('showLeads').onchange = drawHunt;
+  $('saveArea').onclick = saveArea;
+  ['q', 'fState', 'fType', 'fStars', 'fStatus', 'radius'].forEach(id => $(id).addEventListener('input', drawLeads));
+  $('near').onclick = () => { if (!here) { toast('Waiting for GPS.'); return; } geoFilter = { kind: 'near', lat: here.lat, lon: here.lon }; drawLeads(); };
+  $('route').onclick = () => {
+    showTab('hunt'); toast('Tap where you start on the map, then where you are going.');
+    const pts = []; const h = e => { pts.push([e.latlng.lat, e.latlng.lng]); if (pts.length === 2) { map.off('click', h); geoFilter = { kind: 'route', a: pts[0], b: pts[1] }; showTab('research'); drawLeads(); } };
+    map.on('click', h);
+  };
+  window.addEventListener('online', () => $('net').textContent = ''); window.addEventListener('offline', () => $('net').textContent = 'No signal: saving on this phone');
+  $('who').textContent = me ? me.name : '';
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  initMap();
+  initStore().then(() => { drawHunt(); firstRun(); });
+  loadLeads();
+}

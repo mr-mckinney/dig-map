@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each family's data lives under a long secret code that is part of the family link.
+    // Nobody can list families, so the code works like a password.
+    match /families/{code}/{document=**} {
+      allow read, write: if code.size() >= 24;
+    }
+  }
+}

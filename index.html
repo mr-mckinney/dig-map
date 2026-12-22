@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dig Map</title>
+<meta name="theme-color" content="#1d2a1f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Dig Map</h1>
+  <span id="who" class="who"></span>
+  <span id="net" class="net"></span>
+</header>
+<nav>
+  <button id="tab-hunt" class="tab on">Hunting</button>
+  <button id="tab-research" class="tab">Research</button>
+</nav>
+
+<main>
+<section id="hunt">
+  <div class="bar">
+    <select id="prop" aria-label="Property"></select>
+    <button id="newprop" class="small">New place</button>
+  </div>
+  <div id="map"></div>
+  <div class="bigrow">
+    <button id="dug" class="big brass">Dug target</button>
+    <button id="startHunt" class="big">Start a hunt</button>
+  </div>
+  <div class="bigrow">
+    <button id="upload" class="big">Upload Organic Maps</button>
+    <button id="endHunt" class="big">End the hunt</button>
+  </div>
+  <div class="bigrow"><button id="pastNear" class="big">Past hunts near me</button></div>
+  <input id="file" type="file" accept=".gpx,.kmz,.kml,.geojson,.json" hidden>
+  <div class="layers">
+    <label><input type="checkbox" id="showGaps" checked> Show where nobody has been</label>
+    <label><input type="checkbox" id="showLeads" checked> Show leads</label>
+    <button id="saveArea" class="small">Save this area for no signal</button>
+  </div>
+  <div id="legend" class="legend"></div>
+  <details id="placeBox" class="card">
+    <summary>This place: status, metal and settings</summary>
+    <div id="placeInfo"></div>
+  </details>
+</section>
+
+<section id="research" hidden>
+  <div class="bar wrap">
+    <input id="q" type="search" placeholder="Search a place, unit or word" aria-label="Search leads">
+    <select id="fState" aria-label="State"><option value="">All states</option></select>
+    <select id="fType" aria-label="Kind of lead">
+      <option value="">All kinds</option>
+      <option value="camp">Camps</option>
+      <option value="winter quarters">Winter quarters</option>
+      <option value="hasty retreat/rout">Fast retreats</option>
+      <option value="battle/skirmish">Fights</option>
+      <option value="march halt/route">Marches</option>
+      <option value="resupply/depot/trading post">Supply depots</option>
+    </select>
+    <select id="fStars" aria-label="Stars">
+      <option value="0">Any stars</option>
+      <option value="4">4 stars and up</option>
+      <option value="5">5 stars only</option>
+      <option value="-2">Shots in the dark (1 to 2)</option>
+    </select>
+    <select id="fStatus" aria-label="Status">
+      <option value="">Any status</option>
+      <option value="not yet">Not yet</option>
+      <option value="asked">Asked permission</option>
+      <option value="denied">Permission denied</option>
+      <option value="hunted">Hunted</option>
+      <option value="skip">Skip</option>
+    </select>
+  </div>
+  <div class="bar wrap">
+    <button id="near" class="small">Hits near me</button>
+    <select id="radius" aria-label="Distance">
+      <option value="15">15 miles</option><option value="30" selected>30 miles</option><option value="60">60 miles</option>
+    </select>
+    <button id="route" class="small">Along my route</button>
+  </div>
+  <p id="rcount" class="muted"></p>
+  <div id="leads"></div>
+</section>
+</main>
+
+<div id="dlg" class="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><div id="dlgBody"></div></div></div>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
