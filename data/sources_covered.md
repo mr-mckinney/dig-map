@@ -562,9 +562,18 @@ Rows JD-965 onward, all from full books read as text from archive.org. Each quot
 - Thomas S. Cogley, 7th Indiana Cavalry (cogleyseventhindi00thomrich)
 
 ## Opened, not used
-- 13th Tennessee Cavalry (already covered by earlier rows); Koempel; A. J. Vaughan, 13th Tennessee Infantry; S. G. French, Two Wars (mostly Mexico, poor scan). Tarrant, First Kentucky Cavalry (wildridersoffirs00tarr) and Fleharty, 102nd Illinois (ourregimenthisto00fleh) are downloaded and look rich, but were not read.
+- 13th Tennessee Cavalry (already covered by earlier rows); Koempel; A. J. Vaughan, 13th Tennessee Infantry; S. G. French, Two Wars (mostly Mexico, poor scan). Tarrant, First Kentucky Cavalry (wildridersoffirs00tarr) and Fleharty, 102nd Illinois (ourregimenthisto00fleh) were read in the next batch, stamped 2026-12-22g, below.
 
 ## Could not be read
 - Samuel A. Agnew's diary, docsouth.unc.edu/imls/agnew/agnew.html: opens only as far as November 28, 1863 here. His June 1864 entries on Brice's Cross Roads are printed at dan-masters-civil-war.blogspot.com/2022/10/the-yankees-are-buried-shallow.html : battle damage and burials, no camp that isn't already in Hancock.
 - Official Records volume 46 part 3 (Southside Virginia after April 10, 1865): the archive.org item we use for the others, warofrebellion014603rootrich, is taken down. Copies from other libraries were not used in its place.
 - Confederate Veteran volumes 9, 12, 23, 27, 31, 33, 37 and 38 were not found as open text.
+
+
+<!-- merged from leads_incoming/JD_sources_2026-12-22g.md -->
+# Julie's Duet: wider net, batch 5 (run julie-duet-2026-12-21, Dec 22, 2026)
+
+Rows JD-1322 onward, from two more books read as text from archive.org. Each quote was checked by a script against the book's own text, and the sentence and its dated entry were read, so these rows carry "checked: Julie's Duet 2026-12-22".
+
+- S. F. Fleharty, Our Regiment: a History of the 102d Illinois Infantry (1865): archive.org/details/ourregimenthisto00fleh . The Georgia to Washington march through the Carolinas is there too and wasn't used.
+- Eastham Tarrant, The Wild Riders of the First Kentucky Cavalry (1894): archive.org/details/wildridersoffirs00tarr . Good on Pulaski County, Kentucky, and on Sevier, McMinn, Monroe and Blount counties, Tennessee.
