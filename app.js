@@ -679,12 +679,12 @@ const HeatLayer = L.Layer.extend({
     const g = c.getContext('2d'); const r = Math.max(18, Math.min(60, 7 * (m.getZoom() - 3)));
     for (const [lat, lon, w] of this.pts) {
       const p = m.latLngToContainerPoint([lat, lon]); if (p.x < -r || p.y < -r || p.x > size.x + r || p.y > size.y + r) continue;
-      const grd = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); grd.addColorStop(0, `rgba(0,0,0,${0.25 * w})`); grd.addColorStop(1, 'rgba(0,0,0,0)');
+      const grd = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); grd.addColorStop(0, `rgba(0,0,0,${0.12 * w})`); grd.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = grd; g.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
     }
     const img = g.getImageData(0, 0, size.x, size.y), d = img.data;
     for (let i = 0; i < d.length; i += 4) {
-      const a = d[i + 3] / 255; if (!a) continue; const t = Math.min(1, a * 1.6);
+      const a = d[i + 3] / 255; if (!a) continue; const t = Math.min(1, a * 1.25);
       const [R, G, B] = t < .5 ? [40 + 400 * t, 120 + 200 * t, 220 - 300 * t] : [240, 320 - 380 * (t - .5), 70 - 120 * (t - .5)];
       d[i] = R; d[i + 1] = Math.max(0, G); d[i + 2] = Math.max(0, B); d[i + 3] = Math.min(200, 70 + 260 * t);
     }
@@ -795,7 +795,7 @@ function showTab(t) {
   $('hunt').hidden = t !== 'hunt'; $('research').hidden = t !== 'research'; $('ask').hidden = t !== 'ask';
   $('tab-hunt').classList.toggle('on', t === 'hunt'); $('tab-research').classList.toggle('on', t === 'research'); $('tab-ask').classList.toggle('on', t === 'ask');
   if (t === 'hunt') setTimeout(() => map?.invalidateSize(), 50);
-  if (t === 'research') { initResearchMap(); setTimeout(() => { rmap.invalidateSize(); drawLeads(); }, 50); }
+  if (t === 'research') { const first = !rmap; initResearchMap(); setTimeout(() => { rmap.invalidateSize(); if (first) rmap.fitBounds(TN_BOUNDS); drawLeads(); }, 50); }
 }
 {
   $('tab-hunt').onclick = () => showTab('hunt');
