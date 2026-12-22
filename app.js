@@ -134,16 +134,19 @@ const FIRST_STEPS = [
 ];
 const START_STEPS = [
   'Pick the place you are hunting at the top of the Hunting tab (or tap <b>New place</b>).',
-  'Open <b>Organic Maps</b>.',
-  'Tap the <b>menu button</b> (three lines, bottom right) and tap <b>Record track</b>. You will see a recording sign at the top.',
+  'Leave Dig Map and open <b>Organic Maps</b>.',
+  'In Organic Maps, tap the <b>three bars</b> at the bottom of the screen.',
+  'Tap <b>Record track</b>. A little record button shows at the top right of the screen. That means it is recording where you walk.',
   'Lock your phone and put it in your pocket. It keeps recording.',
-  'When you dig something, open Dig Map and tap <b>Dug target</b>. (Or drop a pin in Organic Maps and name it, like "button".)'
+  'When you dig something, open Dig Map and tap <b>Dug target</b>. To leave a note for everyone, like "weird signal here", tap <b>Drop a note</b>.'
 ];
 const END_STEPS = [
-  'Open <b>Organic Maps</b>, tap the <b>menu button</b>, and tap <b>Stop recording</b>. Save the track.',
-  'Tap the <b>star</b> button (Bookmarks and tracks). Next to the list with today\'s track, tap the <b>three dots</b> and choose <b>Export GPX</b>.',
-  'Choose <b>Save to Files</b> or <b>Downloads</b>.',
-  'Come back to Dig Map and tap <b>Upload Organic Maps</b>. Pick the file you just saved.',
+  'Open <b>Organic Maps</b>. Tap the little <b>record button</b> at the top right of the screen to stop recording.',
+  'It asks <b>Delete</b> or <b>Save</b> at the bottom. Tap <b>Save</b>.',
+  'Near the top you see the date and time of your walk. Next to it, tap the <b>share</b> button.',
+  'Tap <b>Share track</b>, then tap <b>Export GPX</b>. The file saves to your phone by itself.',
+  'Come back to Dig Map and tap <b>Upload Organic Maps</b>. Your files open, and today\'s walk is the <b>first file at the very top</b> (its name ends in .gpx). Tap it.',
+  'Check the map: your walk shows as a colored line, and a message says it was added.',
   'Next, a quick ground report: a few taps about how the ground was today.'
 ];
 function checklist(title, steps, done) {
@@ -381,6 +384,8 @@ function dug() {
   });
 }
 
+function alertBox(title, html) { dialog(`<h2>${esc(title)}</h2><p>${html}</p><div class="row"><button id="abOk" class="brass">OK</button></div>`, () => { $('abOk').onclick = close; }); }
+
 // ---------- Organic Maps help ----------
 const OM_STORE = 'https://play.google.com/store/apps/details?id=app.organicmaps';
 function organicHelp() {
@@ -388,8 +393,8 @@ function organicHelp() {
     <p><b>Organic Maps is a separate free app</b>, not part of Dig Map. It records where you walk, even with the phone locked in your pocket and no signal. After the hunt you send that path to Dig Map.</p>
     <p><a class="btnlink brass" href="${OM_STORE}" target="_blank" rel="noopener">Get Organic Maps from the Play Store</a></p>
     <p><b>Set it up once</b></p><ol>${FIRST_STEPS.slice(1, 4).map(s => `<li>${s}</li>`).join('')}</ol>
-    <p><b>At the start of a hunt</b></p><ol>${START_STEPS.slice(1, 4).map(s => `<li>${s}</li>`).join('')}</ol>
-    <p><b>At the end of the hunt</b></p><ol>${END_STEPS.slice(0, 4).map(s => `<li>${s}</li>`).join('')}</ol>
+    <p><b>At the start of a hunt</b></p><ol>${START_STEPS.slice(1, 5).map(s => `<li>${s}</li>`).join('')}</ol>
+    <p><b>At the end of the hunt</b></p><ol>${END_STEPS.slice(0, 6).map(s => `<li>${s}</li>`).join('')}</ol>
     <div class="row"><button id="omClose" class="brass">Got it</button></div>`, () => { $('omClose').onclick = close; });
 }
 
@@ -436,7 +441,8 @@ async function readFileAsGeo(file) {
 async function upload(file) {
   const place = currentPlace();
   if (!place) { toast('Pick or add the place first.'); return; }
-  let gj; try { gj = await readFileAsGeo(file); } catch (e) { toast('That file could not be read. Use Export GPX in Organic Maps.'); return; }
+  if (!/\.(gpx|kmz|kml|geojson|json)$/i.test(file.name)) { alertBox('That isn\'t a walk from Organic Maps', `The file you picked (${file.name}) isn't a track. Tap <b>Upload Organic Maps</b> again and pick the file at the top whose name ends in <b>.gpx</b>.`); return; }
+  let gj; try { gj = await readFileAsGeo(file); } catch (e) { alertBox('That file could not be read', 'Tap <b>Upload Organic Maps</b> again and pick the newest file ending in <b>.gpx</b>. If it still fails, in Organic Maps use <b>Share track</b>, then <b>Export GPX</b> again.'); return; }
   let nT = 0, nF = 0;
   for (const f of gj.features || []) {
     const g = f.geometry; if (!g) continue;
@@ -461,7 +467,12 @@ async function upload(file) {
       nF++;
     }
   }
-  logEvent('upload', { paths: nT, finds: nF, file: file.name }); toast(`Added ${nT} path${nT === 1 ? '' : 's'} and ${nF} find${nF === 1 ? '' : 's'}`);
+  logEvent('upload', { paths: nT, finds: nF, file: file.name });
+  if (!nT && !nF) { alertBox('No walk found in that file', 'That file has no path in it. In Organic Maps, make sure you tapped <b>Save</b> after stopping, then <b>Share track</b> and <b>Export GPX</b>, and pick that file.'); return; }
+  const pname = store.data.places[place]?.name || 'this place';
+  alertBox('Your walk is on the map', `Added ${nT ? 'your walk' + (nT > 1 ? ` (${nT} parts)` : '') : 'no walk'}${nF ? ` and ${nF} pin${nF === 1 ? '' : 's'}` : ''} to <b>${esc(pname)}</b>. Everyone in the family can see it now.`);
+  const all = Object.values(store.data.tracks).filter(t => t.place === place).slice(-nT).flatMap(t => unflat(t.flat));
+  if (all.length && map) map.fitBounds(all, { padding: [30, 30], maxZoom: 19 });
 }
 function dayOf(t) { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
