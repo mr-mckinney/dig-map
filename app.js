@@ -651,7 +651,7 @@ function drawLeads() {
   } else { const pr = l => ({ field: 3, area: 2, town: 1 }[l.prec] || 0); list.sort((a, b) => b.stars - a.stars || pr(b) - pr(a)); }
   drawResearchMap(geoFilter ? list : all);
   const shown = list.slice(0, 200), unplaced = all.filter(l => !l.lat).length;
-  const what = !geoFilter ? '' : geoFilter.kind === 'spot' ? ' around the spot you tapped' : geoFilter.kind === 'near' ? (geoFilter.mi < 1e6 ? ` within ${geoFilter.mi} miles of you` : ', closest to you first') : ' along your line';
+  const who = geoFilter?.typed ? 'the typed spot' : 'you'; const what = !geoFilter ? '' : geoFilter.kind === 'spot' ? ' around the spot you tapped' : geoFilter.kind === 'near' ? (geoFilter.mi < 1e6 ? ` within ${geoFilter.mi} miles of ${who}` : `, closest to ${who} first`) : ' along your line';
   $('rcount').innerHTML = `${list.length} lead${list.length === 1 ? '' : 's'}${what}${list.length > 200 ? ', showing the first 200' : ''}.${geoFilter ? ' <button id="clearGeo" class="small">Show all leads</button>' : ` ${unplaced} of these have no map spot yet, so they're in the list but not on the map.`}`;
   if ($('clearGeo')) $('clearGeo').onclick = () => { geoFilter = null; drawLeads(); };
   $('leads').innerHTML = shown.map(leadHTML).join('');
@@ -669,6 +669,43 @@ document.addEventListener('click', async e => {
   try { await navigator.clipboard.writeText(t); toast('Copied: ' + t); }
   catch { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Copied: ' + t); } catch { toast('Copy did not work. Press and hold the address to copy it.'); } ta.remove(); }
 });
+
+// ---------- typed GPS coordinates ----------
+// Accepts "36.1234, -87.5678", "36.1234 N 87.5678 W", or degrees-minutes-seconds like 36°07'24"N 87°34'04"W.
+function parseCoords(t) {
+  t = (t || '').trim().replace(/[′’']/g, "'").replace(/[″”"]/g, '"');
+  const dms = /(\d+(?:\.\d+)?)\s*[°d\s]\s*(?:(\d+(?:\.\d+)?)\s*['m\s]\s*)?(?:(\d+(?:\.\d+)?)\s*["s]?\s*)?([NSEW])?/gi;
+  const parts = [...t.matchAll(dms)].filter(m => m[0].trim());
+  if (/[°'"]/.test(t) && parts.length >= 2) {
+    const v = m => (+m[1] + (+m[2] || 0) / 60 + (+m[3] || 0) / 3600) * (/[SW]/i.test(m[4] || '') ? -1 : 1);
+    let lat = v(parts[0]), lon = v(parts[1]);
+    if (lon > 0 && !/E/i.test(parts[1][4] || '') && lat > 0) lon = -lon; // assume western hemisphere
+    return ok(lat, lon);
+  }
+  const nums = t.match(/-?\d+(?:\.\d+)?/g);
+  if (!nums || nums.length < 2) return null;
+  let lat = +nums[0], lon = +nums[1];
+  if (nums.length === 6) { lat = +nums[0] + nums[1] / 60 + nums[2] / 3600; lon = Math.abs(+nums[3]) + nums[4] / 60 + nums[5] / 3600; }
+  else if (nums.length === 4) { lat = +nums[0] + nums[1] / 60; lon = Math.abs(+nums[2]) + nums[3] / 60; }
+  if (/S/i.test(t.replace(/[^NSEW]/gi, '')[0] || '')) lat = -Math.abs(lat);
+  if (/W/i.test(t) || lon > 0) lon = -Math.abs(lon);
+  return ok(lat, lon);
+  function ok(a, b) { return a >= -90 && a <= 90 && b >= -180 && b <= 180 ? { lat: a, lon: b } : null; }
+}
+function goToCoords(inputId, which) {
+  const c = parseCoords($(inputId).value);
+  if (!c) { toast('Type it like 36.1234, -87.5678'); return; }
+  if (which === 'research') {
+    geoFilter = { kind: 'near', lat: c.lat, lon: c.lon, typed: true };
+    drawLeads();
+    const mi = +$('radius').value;
+    if (mi) rmap.fitBounds(L.latLng(c.lat, c.lon).toBounds(mi * 2 * 1609.34)); else rmap.setView([c.lat, c.lon], 8);
+    logEvent('coords_search', { lat: c.lat, lon: c.lon });
+  } else {
+    map.setView([c.lat, c.lon], Math.max(map.getZoom(), 16));
+    L.circleMarker([c.lat, c.lon], { radius: 9, color: '#111', weight: 2, fillColor: '#e53935', fillOpacity: 1 }).addTo(layers.me).bindTooltip(`${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`).openTooltip();
+  }
+}
 
 // ---------- research map (state map with hotspots) ----------
 let rmap, rlayers = {}, routePick = null;
@@ -855,6 +892,8 @@ function showTab(t) {
   $('rHeat').onchange = () => drawResearchMap(); $('rUnchecked').onchange = drawLeads; $('rRough').onchange = () => drawResearchMap();
   $('fState').addEventListener('change', fitResearch);
   $('omHelp').onclick = organicHelp;
+  $('rGo').onclick = () => goToCoords('rCoords', 'research'); $('rCoords').addEventListener('keydown', e => { if (e.key === 'Enter') goToCoords('rCoords', 'research'); });
+  $('hGo').onclick = () => goToCoords('hCoords', 'hunt'); $('hCoords').addEventListener('keydown', e => { if (e.key === 'Enter') goToCoords('hCoords', 'hunt'); });
   window.addEventListener('online', () => $('net').textContent = ''); window.addEventListener('offline', () => $('net').textContent = 'No signal: saving on this phone');
   $('who').textContent = me ? me.name : '';
   $('help').onclick = () => dialog(`<h2>Help</h2>

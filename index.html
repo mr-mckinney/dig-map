@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <header>
@@ -29,6 +29,10 @@
   <div class="bar">
     <select id="prop" aria-label="Property"></select>
     <button id="newprop" class="small">New place</button>
+  </div>
+  <div class="bar">
+    <input id="hCoords" type="text" placeholder="GPS, like 36.1234, -87.5678" aria-label="GPS coordinates">
+    <button id="hGo" class="small">Go</button>
   </div>
   <div id="map"></div>
   <div class="bigrow">
@@ -94,6 +98,10 @@
     </select>
     <button id="route" class="small">Along my route</button>
   </div>
+  <div class="bar wrap">
+    <input id="rCoords" type="text" inputmode="text" placeholder="GPS, like 36.1234, -87.5678" aria-label="GPS coordinates">
+    <button id="rGo" class="small">Search here</button>
+  </div>
   <div id="rmap"></div>
   <div class="bar wrap small">
     <label><input type="checkbox" id="rHeat" checked> Hotspots</label>
@@ -114,10 +122,10 @@
 
 <div id="dlg" class="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><div id="dlgBody"></div></div></div>
 
-<script src="config.js?v=20"></script>
+<script src="config.js?v=21"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>
