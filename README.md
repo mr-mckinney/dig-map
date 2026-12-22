@@ -29,6 +29,9 @@ Stars say how sure we are that something happened **at that place**. The app sho
 
 You set `confidence` (high, medium, low); the merge turns it into stars with the rules below, so rate honestly. Low-confidence leads are welcome as long as they're labeled low.
 
+### Fill in unit, side, dates and route on every lead
+A later step links leads to each other. A one-line mention in one soldier's journal gets raised when its **unit, dates and a likely road or march route** tie it to a strong camp nearby. For example, the regiment in the journal is known to have camped at a 5-star spot two days earlier, on the road that runs past the vague spot. That only works if `unit` (regiment, brigade, division or commander), `side` (Union or Confederate), `date_start`/`date_end` and `period_road_or_route` are filled in wherever the source gives them. Don't guess them; leave them blank if the source doesn't say.
+
 ### Every lead must cite its source
 Title, author or publisher, year, volume and page if known, and a working `https://` link. Never invent a source, quote, page or link. If you only saw a search snippet, say "snippet only" and set confidence to low.
 
