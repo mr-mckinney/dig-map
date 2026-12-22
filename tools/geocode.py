@@ -21,6 +21,9 @@ def norm(s):
     s = re.sub(r'[^a-z0-9 ]', ' ', s)
     s = re.sub(r'\bmt\b', 'mount', s); s = re.sub(r'\bft\b', 'fort', s); s = re.sub(r'\bst\b', 'saint', s)
     return ' '.join(s.split())
+# Virginia's independent cities are their own "county" in GNIS; period sources put them in the county around them.
+CITY_IN = {'winchester': 'frederick', 'harrisonburg': 'rockingham', 'staunton': 'augusta', 'waynesboro': 'augusta', 'lexington': 'rockbridge', 'buena vista': 'rockbridge', 'covington': 'alleghany', 'fredericksburg': 'spotsylvania', 'charlottesville': 'albemarle', 'manassas': 'prince william', 'manassas park': 'prince william', 'fairfax': 'fairfax', 'falls church': 'fairfax', 'alexandria': 'fairfax', 'petersburg': 'dinwiddie', 'hopewell': 'prince george', 'colonial heights': 'chesterfield', 'emporia': 'greensville', 'franklin': 'southampton', 'radford': 'montgomery', 'salem': 'roanoke', 'roanoke': 'roanoke', 'lynchburg': 'campbell', 'danville': 'pittsylvania', 'bristol': 'washington', 'williamsburg': 'james city', 'richmond': 'henrico'}
+city_idx = collections.defaultdict(list)     # same, for features in those cities, filed under the county around them
 idx = collections.defaultdict(list)          # (state, name) -> features
 county_pts = collections.defaultdict(list)   # (state, county) -> points
 for fn in glob.glob(os.path.join(base, 'geo', 'gnis', 'Text', 'DomesticNames_*.txt')):
@@ -34,6 +37,10 @@ for fn in glob.glob(os.path.join(base, 'geo', 'gnis', 'Text', 'DomesticNames_*.t
         if r['feature_class'] not in SKIP_CLASS:
             county_pts[(st, cty)].append((lat, lon))
             idx[(st, norm(r['feature_name']))].append((r['feature_class'], cty, lat, lon, r['feature_name']))
+            if st == 'VA' and cty.endswith(' city') and '(city)' in r['county_name']:
+                city = cty[:-5]
+                city_idx[norm(r['feature_name'])].append((r['feature_class'], CITY_IN.get(city, city), lat, lon, r['feature_name']))
+                if city not in CITY_IN: county_pts[(st, city)].append((lat, lon))
 COORD = re.compile(r'(?<![\d.])(3[0-9]\.\d{3,})\s*,\s*(-(?:7[5-9]|8[0-9]|9[0-1])\.\d{3,})')
 COORD_NW = re.compile(r'(3[0-9]\.\d{2,})\s*\u00b0?\s*N\s*,?\s*((?:7[5-9]|8[0-9]|9[0-1])\.\d{2,})\s*\u00b0?\s*W')
 STOP = {'camp', 'camped', 'near', 'the', 'and', 'on', 'at', 'of', 'in', 'to', 'union', 'confederate', 'army', 'battle', 'road', 'pike', 'march', 'headquarters', 'hospital', 'church', 'house', 'farm', 'county', 'river', 'creek', 'mill', 'ford', 'ferry', 'gap', 'station', 'depot', 'mountain', 'valley', 'spring', 'springs'}
@@ -73,8 +80,9 @@ def place(row, county_middle=True):
     for full, subs in phrases(row['place_clue'] or ''):
         for ph in subs:
             feats = idx.get((st, ph), [])
-            if not feats: continue
             inc = [f for f in feats if cty and f[1] == cty]
+            if cty and not inc and st == 'VA': inc = [f for f in city_idx.get(ph, []) if f[1] == cty]
+            if not feats and not inc: continue
             if cty and not inc: continue
             dropped = set(full.split()) - set(ph.split())
             if not inc:
@@ -115,7 +123,7 @@ for r in todo:
     if h:
         f = sorted((f for f in idx[(h['state'], norm(h['feature']))] if f[1] == norm(h['county'])), key=lambda f: RANK.get(f[0], 7))
         if not f: sys.exit(f"{r['id']}: no {h['feature']} in {h['county']} County, {h['state']}")
-        p = f[0][2], f[0][3], 'place', f"{f[0][4]} ({f[0][0].lower()}, {h['county']} County)", h['why']
+        p = f[0][2], f[0][3], 'place', f"{f[0][4]} ({f[0][0].lower()}, {h['county'][:1].upper() + h['county'][1:]}{'' if h['county'].endswith(' city') else ' County'})", h['why']
     elif '/' in r['county']:
         # the source leaves it between two or more counties: look for the named place in each, else the first county's middle
         parts = [x.strip() for x in r['county'].split('/') if x.strip()]
