@@ -20,6 +20,7 @@ const NOUN = { // [one, many]
   Relic: ['relic', 'relics'], 'Bottle/glass': ['bottle or glass', 'bottles or glass'], 'Big iron': ['piece of big iron', 'pieces of big iron'],
   Trash: ['piece of trash', 'pieces of trash'], Other: ['other find', 'other finds'] };
 const noun = (c, n) => (NOUN[c] || NOUN.Other)[n === 1 ? 0 : 1];
+const SHORT = { 'Plate/buckle': ['plate', 'plates'], 'Bottle/glass': ['bottle', 'bottles'], 'Big iron': ['iron', 'iron'], Other: ['other', 'other'] }; // for the thin tally strip
 const nth = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const listText = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
@@ -35,9 +36,9 @@ function el(html) { const t = document.createElement('template'); t.innerHTML = 
 // ---------- today's finds ----------
 const isToday = f => !f.past && f.cat !== 'Trash' && DM.dayOf(f.at) === today();
 function todays() { return finds().filter(([, f]) => isToday(f)).map(([id, f]) => ({ id, ...f })).sort((a, b) => a.at - b.at); }
-function countText(list) { // "2 buttons, 5 bullets, 1 coin"
+function countText(list, short) { // "2 buttons, 5 bullets, 1 coin"
   const n = {}; list.forEach(f => { const c = CATS.includes(f.cat) ? f.cat : 'Other'; n[c] = (n[c] || 0) + 1; });
-  return CATS.filter(c => n[c]).map(c => `${n[c]} ${noun(c, n[c])}`);
+  return CATS.filter(c => n[c]).map(c => `${n[c]} ${short && SHORT[c] ? SHORT[c][n[c] === 1 ? 0 : 1] : noun(c, n[c])}`);
 }
 
 // ---------- 3. find icons ----------
@@ -274,7 +275,7 @@ function drawTally() {
   const more = byId('moreToday');
   if (more && !more.firstElementChild) { const m = el('<button type="button" class="big fnd-today">Today\'s finds</button>'); m.onclick = () => recap(); more.append(m); }
   const t = byId('tallyStrip'); if (!t) return;
-  const list = todays(), text = list.length ? 'Today: ' + countText(list).join(', ') : '';
+  const list = todays(), text = list.length ? 'Today: ' + countText(list, true).join(', ') : '';
   let b = t.querySelector('.fnd-tally');
   if (!text) { t.replaceChildren(); return; }
   if (!b) { b = el('<button type="button" class="fnd-tally"></button>'); b.onclick = () => recap(); t.replaceChildren(b); }
