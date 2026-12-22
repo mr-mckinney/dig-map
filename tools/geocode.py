@@ -8,7 +8,7 @@
 # geo/ is a working folder and isn't kept in the repo).
 # Output: geo/lead_places.csv (id, lat, lon, how, matched, note).
 # By default only leads that have no map spot in leads.json yet are placed (new leads), so spots made
-# earlier stay exactly as they were. --all places every lead again.
+# earlier stay exactly as they were. --all places every lead again; --redo <file> places the listed ids again.
 import csv, os, re, glob, collections
 base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ST = {'Tennessee': 'TN', 'Virginia': 'VA', 'Georgia': 'GA', 'West Virginia': 'WV', 'Kentucky': 'KY', 'Alabama': 'AL', 'Mississippi': 'MS', 'North Carolina': 'NC', 'Maryland': 'MD', 'Pennsylvania': 'PA'}
@@ -100,6 +100,8 @@ if not idx: sys.exit('No GNIS files found in geo/gnis/Text/; see the note at the
 done = set()
 if '--all' not in sys.argv and os.path.exists(os.path.join(base, 'leads.json')):
     done = {o['id'] for o in json.load(open(os.path.join(base, 'leads.json'))) if o.get('lat') is not None}
+if '--redo' in sys.argv:   # --redo <file>: place these lead ids again (one per line), e.g. after a checking pass changed their place
+    done -= {x.strip() for x in open(sys.argv[sys.argv.index('--redo') + 1]) if x.strip()}
 gp = os.path.join(base, 'geo', 'lead_places.csv')
 keep = [r for r in csv.DictReader(open(gp))] if done and os.path.exists(gp) else []
 skip = {r['id'] for r in csv.DictReader(open(os.path.join(base, 'tools', 'geocode_skip.csv')))}   # looked at by hand: the name match is not where the camp was

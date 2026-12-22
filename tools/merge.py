@@ -46,6 +46,12 @@ def stars(r):
     n = int(max(1, min(5, int(sc + 0.5))))
     # Quality rule (README): unchecked leads are capped at 2 stars; 4-5 stars needs a specific named place.
     if not is_checked(r): n = min(n, 2)
+    # Spot-check (Dec 22): a Claude re-read the source and set stars by hand.
+    m = re.search(r'spot-check stars: (\d)', r['notes'])
+    if m: n = int(m.group(1))
+    # Julie's Duet leads not yet re-read: the 30-lead spot check found half had a date, unit or place more exact
+    # than the source, so they stay at 3 stars ("verify this one yourself") until a checking pass reads them.
+    elif r['id'].startswith('JD-') and 'checked:' not in r['notes'].lower(): n = min(n, 3)
     if n >= 4 and not SPECIFIC.search(pc): n = 3
     return str(n)
 
