@@ -1,6 +1,6 @@
 // Firebase web config for the family's Dig Map project (meant to sit in the app; not a password).
 window.DIGMAP_CONFIG = {
-  databaseId: '(default)', // the Firestore database name shown in the Firebase console
+  databaseId: 'default', // the Firestore database name shown in the Firebase console
   firebase: {
     apiKey: "AIzaSyCpXz0J4JjeM2qJHzxQA9FRxwFMEe-rbAg",
     authDomain: "dig-map-fc2c3.firebaseapp.com",
