@@ -101,7 +101,7 @@ Run from the repo root, in this order:
    - Claims files for Tennessee: images on Fold3 and at the National Archives (sign-in needed).
    - University of Kentucky diaries (bot check), the rest of Agnew's Mississippi diary, about 30 unread parts of the 15th Pennsylvania Cavalry history, more Nau, Spared and Shared, and University of Iowa letters.
    - About 2,000 unread lower-ranked Confederate Veteran passages (the working file isn't in this repo).
-   - Mills and soldier burials near camps: 18 markers read into leads, not a full sweep.
+   - Mills and soldier burials near camps: 14 marker and mill pages turned into leads, not a full sweep.
 4. **Already done:** the "Verify this one yourself" label for 3 stars and below (in the app), and the owner-lookup button (removed; the family looks up owners their own way, and each spot keeps Copy address and Navigate here).
 5. **Done (Dec 22, Mac's Duet):** quality rule applied. `tools/merge.py` caps unchecked rows (auto-extracted `OR-` rows and snippet-only rows without a `checked:` note) at 2 stars and gives 4-5 stars only with a specific named place. `leads.json` carries `checked`, and the app shows checked leads by default, with a "Show unchecked computer-read mentions" switch. After the rebuild: 1,256 checked leads (5 stars 124, 4 stars 182, 3 stars 803, 2 stars 147) and 4,067 unchecked at 2 stars or fewer.
 6. **Official Records rows (`OR-` ids): scan errors, dates, states and stars done, quotes waiting on the volumes (Julie's Duet, Dec 22).** `tools/clean_or.py` does the work and can be rerun; rows, order and ids don't change.
