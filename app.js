@@ -86,7 +86,7 @@ function emit(name, detail) { try { window.dispatchEvent(new CustomEvent('digmap
 window.DigMap = { get store() { return store; }, get map() { return map; }, get here() { return here; }, get me() { return me; },
   put: (...a) => put(...a), del: (...a) => del(...a), dialog: (...a) => dialog(...a), close: () => close(), toast: m => toast(m),
   uid: () => uid(), logEvent: (...a) => logEvent(...a), profile: id => profile(id), dist: (a, b) => dist(a, b), dayOf: t => dayOf(t),
-  currentPlace: () => currentPlace(), CATS, FAMILY, esc };
+  currentPlace: () => currentPlace(), openSheet: id => openSheet(id), closeSheets: () => closeSheets(), CATS, FAMILY, esc };
 window.DigMapHooks = window.DigMapHooks || {};
 // Every action is logged with who and when, so the daily check can learn from it.
 function logEvent(type, detail) {
@@ -124,15 +124,105 @@ let changeTimer = 0;
 function changed() { clearTimeout(changeTimer); changeTimer = setTimeout(() => { if (LEADS.length) mergeChatLeads(); drawHunt(); drawLeads(); }, 120); }
 
 // ---------- dialogs ----------
-function dialog(html, bind) {
-  $('dlgBody').innerHTML = html; $('dlg').hidden = false;
-  bind?.($('dlgBody'));
+let dlgLock = false; // true while a dialog must not close from the phone's Back button (the tour, a running lookup)
+function dialog(html, bind, opt) {
+  dlgLock = !!opt?.lock;
+  $('dlgBody').innerHTML = html; $('dlg').hidden = false; $('dlgBody').parentElement.scrollTop = 0;
+  bind?.($('dlgBody')); syncBack();
 }
-function close() { $('dlg').hidden = true; $('dlgBody').innerHTML = ''; setTimeout(() => map?.invalidateSize(), 60); }
+function close() { dlgLock = false; $('dlg').hidden = true; $('dlgBody').innerHTML = ''; syncBack(); }
 function toast(msg) {
-  const t = document.createElement('div'); t.textContent = msg;
-  Object.assign(t.style, { position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', background: '#e8c15a', color: '#1b1608', padding: '12px 18px', borderRadius: '12px', zIndex: 3000, fontWeight: 700, maxWidth: '90vw' });
+  const t = document.createElement('div'); t.textContent = msg; t.className = 'toast'; t.setAttribute('role', 'status');
   document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+}
+
+// ---------- sheets that slide up from the bottom (More, Filters, the lead list, one lead) ----------
+const sheetsOpen = () => ['moreSheet', 'filterSheet', 'listSheet', 'leadPanel'].map($).filter(x => !x.hidden);
+const onSheetClose = {}; // sheet id -> what to do after it closes
+function openSheet(id) {
+  const el = $(id); if (id !== 'leadPanel') closeSheets();
+  el.hidden = false; el.style.height = ''; el.querySelector('.sbody').scrollTop = 0;
+  $('scrim').hidden = !sheetsOpen().some(x => x.id !== 'leadPanel');
+  el.focus({ preventScroll: true }); syncBack();
+}
+function closeSheet(id) {
+  const el = $(id); if (el.hidden) return;
+  if (el.contains(document.activeElement)) document.activeElement.blur();
+  el.hidden = true;
+  $('scrim').hidden = !sheetsOpen().some(x => x.id !== 'leadPanel');
+  onSheetClose[id]?.(); syncBack();
+}
+function closeSheets() { sheetsOpen().reverse().forEach(x => closeSheet(x.id)); }
+// Pull the top of a sheet down to close it. The lead panel also pulls up to nearly full screen.
+function dragSheet(el) {
+  const head = el.querySelector('.shead'); let y0 = 0, h0 = 0, t0 = 0, on = false;
+  head.addEventListener('pointerdown', e => {
+    if (e.target.closest('button') || (e.pointerType === 'mouse' && e.button)) return;
+    on = true; y0 = e.clientY; h0 = el.offsetHeight; t0 = Date.now(); el.classList.add('drag');
+    try { head.setPointerCapture(e.pointerId); } catch {}
+  });
+  head.addEventListener('pointermove', e => {
+    if (!on) return; const dy = e.clientY - y0;
+    if (el.id === 'leadPanel') el.style.height = Math.max(120, Math.min(window.innerHeight * .94, h0 - dy)) + 'px';
+    else el.style.transform = `translateY(${Math.max(0, dy)}px)`;
+  });
+  const end = e => {
+    if (!on) return; on = false; el.classList.remove('drag'); el.style.transform = '';
+    const dy = e.type === 'pointercancel' ? 0 : e.clientY - y0, fast = Math.abs(dy) > 40 && Date.now() - t0 < 300;
+    if (el.id === 'leadPanel') {
+      el.style.height = ''; const half = el.classList.contains('half');
+      if (Math.abs(dy) < 6) { if (e.type !== 'pointercancel') el.classList.toggle('half'); } // a plain tap on the top switches the size
+      else if (dy < -40) el.classList.remove('half');
+      else if (dy > 40) { if (half || dy > window.innerHeight * .5) closeSheet('leadPanel'); else el.classList.add('half'); }
+    } else if (dy > 110 || (fast && dy > 0)) closeSheet(el.id);
+  };
+  head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
+}
+// The phone's Back button closes what's open instead of leaving the app.
+let backEntry = false, backSkip = false, backTimer = 0;
+function syncBack() {
+  clearTimeout(backTimer);
+  backTimer = setTimeout(() => {
+    const open = !$('dlg').hidden || sheetsOpen().length > 0;
+    if (open && !backEntry) { history.pushState({ digmap: 1 }, ''); backEntry = true; }
+    else if (!open && backEntry) { backEntry = false; backSkip = true; history.back(); }
+  }, 80);
+}
+window.addEventListener('popstate', () => {
+  if (backSkip) { backSkip = false; return; }
+  if (!backEntry) return;
+  backEntry = false;
+  if (!$('dlg').hidden) {
+    if (dlgLock) $('tb')?.click();
+    else {
+      const bs = [...$('dlgBody').querySelectorAll('.row button')].reverse().find(b => /^(cancel|later|close|skip|back|ok|got it|not now|done)$/i.test(b.textContent.trim()));
+      if (bs) bs.click(); else close();
+    }
+  } else { const top = sheetsOpen().pop(); if (top) closeSheet(top.id); }
+  syncBack();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('dlg').hidden) { const top = sheetsOpen().pop(); if (top) closeSheet(top.id); } });
+
+// ---------- the three looks ----------
+const LOOKS = [
+  { id: 'daylight', name: 'Daylight', say: 'Light, for bright sun', bg: '#ffffff', b: '#ffc421', bar: '#ffffff' },
+  { id: 'journal', name: 'Field journal', say: 'Dark green and brass', bg: '#1f2e23', b: '#e8c15a', bar: '#1d2a1f' },
+  { id: 'gps', name: 'GPS app', say: 'All map, see-through', bg: 'linear-gradient(135deg,#4d6b3c,#8a7a4b 60%,#3f5f7a)', b: '#ffb81c', bar: '#0d1217' }
+];
+const curLook = () => { const k = LS.get('look', ''); return LOOKS.some(l => l.id === k) ? k : 'journal'; };
+function setLook(id, save) {
+  LOOKS.forEach(l => document.body.classList.toggle('look-' + l.id, l.id === id));
+  document.querySelector('meta[name="theme-color"]').content = LOOKS.find(l => l.id === id).bar;
+  if (save) { LS.set('look', id); logEvent('look', { look: id }); }
+  document.querySelectorAll('[data-look]').forEach(b => { b.classList.toggle('on', b.dataset.look === id); b.setAttribute('aria-pressed', b.dataset.look === id); });
+}
+function drawLooks(root) {
+  root.querySelectorAll('[data-looks]').forEach(box => {
+    box.className = 'looks';
+    box.innerHTML = LOOKS.map(l => `<button data-look="${l.id}" title="${esc(l.say)}"><i style="background:${l.bg};--b:${l.b}"></i>${esc(l.name)}</button>`).join('');
+    box.querySelectorAll('[data-look]').forEach(b => b.onclick = () => setLook(b.dataset.look, true));
+  });
+  setLook(curLook());
 }
 
 // ---------- checklists (Android) ----------
@@ -144,19 +234,19 @@ const FIRST_STEPS = [
   'Back in this app, tap the three dots in the top corner of Chrome and choose <b>Add to Home screen</b>, so Dig Map has its own icon.'
 ];
 const START_STEPS = [
-  'Pick the place you are hunting at the top of the Hunting tab (or tap <b>New place</b>).',
+  'Tap <b>More</b> and pick the place you are hunting (or tap <b>New place</b>). Its name then shows at the top of the screen.',
   'Leave Dig Map and open <b>Organic Maps</b>.',
   'In Organic Maps, tap the <b>three bars</b> at the bottom of the screen.',
   'Tap <b>Record track</b>. A little record button shows at the top right of the screen. That means it is recording where you walk.',
   'Lock your phone and put it in your pocket. It keeps recording.',
-  'When you dig something, open Dig Map and tap <b>Dug target</b>. To leave a note for everyone, like "weird signal here", tap <b>Drop a note</b>.'
+  'When you dig something, open Dig Map and tap the big <b>Dug it</b> button. To leave a note for everyone, like "weird signal here", tap <b>Note</b>.'
 ];
 const END_STEPS = [
   'Open <b>Organic Maps</b>. Tap the little <b>record button</b> at the top right of the screen to stop recording.',
   'It asks <b>Delete</b> or <b>Save</b> at the bottom. Tap <b>Save</b>.',
   'Near the top you see the date and time of your walk. Next to it, tap the <b>share</b> button.',
   'Tap <b>Share track</b>, then tap <b>Export GPX</b>. The file saves to your phone by itself.',
-  'Come back to Dig Map and tap <b>Upload Organic Maps</b>. Your files open, and today\'s walk is the <b>first file at the very top</b> (its name ends in .gpx). Tap it.',
+  'Come back to Dig Map, tap <b>More</b>, then tap <b>Upload Organic Maps</b>. Your files open, and today\'s walk is the <b>first file at the very top</b> (its name ends in .gpx). Tap it.',
   'Check the map: your walk shows as a colored line, and a message says it was added.',
   'Next, a quick ground report: a few taps about how the ground was today.'
 ];
@@ -194,18 +284,23 @@ function firstRun(force) {
       ${FIRST_STEPS.slice(0, 4).map((t, i) => `<label class="step"><input type="checkbox" class="must"><span>${t}</span></label>`).join('')}
       <p><a href="https://play.google.com/store/apps/details?id=app.organicmaps" target="_blank" rel="noopener" style="color:var(--brass)">Open Organic Maps in the Play Store</a></p>`,
     () => { showTab('hunt'); return `<h2>The Hunting tab</h2>
-      <p><b>The map:</b> the blue dot is you. Each person's path shows in their color, and red shading means nobody has been there yet.</p>
-      <p><b>Start a hunt</b> and <b>End the hunt:</b> short checklists so recording is on and the path gets saved.</p>
-      <p><b>Dug target:</b> tap it when you dig something and pick what it was.</p>
-      <p><b>Drop a note:</b> leave a note pinned to the spot you're standing on, like "weird signal here" or "neighbor's dog, stay clear". Everyone sees it on the map, now and on later trips.</p>
-      <p><b>Upload Organic Maps:</b> adds your walked path after the hunt. Organic Maps is a separate free app; the <b>Organic Maps help</b> button has the Play Store link and the steps.</p>
-      <p><b>Past hunts near me:</b> fields you've hunted before, closest first.</p>`; },
+      <p><b>The map</b> fills the screen. The blue dot is you. Each person's path shows in their color, and red shading means nobody has been there yet.</p>
+      <p><b>Dug it</b>, the big button at the bottom: tap it when you dig something and pick what it was.</p>
+      <p><b>Note</b>, to its left: leaves a note pinned to the spot you're standing on, like "weird signal here" or "neighbor's dog, stay clear". Everyone sees it on the map, now and on later trips.</p>
+      <p><b>More</b>, to its right, holds everything else:</p>
+      <p>&bull; Pick the place you're hunting. Its name shows at the top of the screen, and you can tap it there to change it.<br>
+      &bull; <b>Start a hunt</b> and <b>End the hunt:</b> short checklists so recording is on and the path gets saved.<br>
+      &bull; <b>Upload Organic Maps:</b> adds your walked path after the hunt. <b>Organic Maps help</b> has the steps.<br>
+      &bull; <b>Past hunts near me</b> and <b>Add past finds</b>.<br>
+      &bull; <b>Save this area for no signal:</b> do this at home before you go somewhere without signal.</p>`; },
     () => { showTab('research'); return `<h2>The Research tab</h2>
-      <p><b>The map</b> shows hotspots: the redder, the more and better leads. Pinch to zoom in and the single leads appear as dots. Tap anywhere to list the leads around that spot.</p>
-      <p>Below the map is a list of places where soldiers camped, marched, fought or ran off in a hurry.</p>
-      <p><b>Stars</b> show how sure we are of the spot: 5 stars is a named farm or mill, 1 or 2 stars is a long shot.</p>
-      <p><b>Read the source</b> opens the old report or letter it came from.</p>
-      <p>Mark each one as asked, hunted or skip, so you remember where you stand.</p>`; },
+      <p>These are places where soldiers camped, marched, fought or ran off in a hurry.</p>
+      <p><b>The map</b> shows hotspots: the redder, the more and better leads. Pinch to zoom in and the single leads appear as dots. Tap a dot to read about it. Tap a red spot to list the leads around it.</p>
+      <p>When you tap a lead, a panel slides up with <b>Navigate here</b>. Tap <b>More about this lead</b> for the old letter or report it came from, and to mark it asked, hunted or skip. Pull the panel down to put it away.</p>
+      <p><b>Near me</b> shows the closest leads. <b>List</b> shows them as a list. <b>Filters</b> narrows them by state, stars or a word.</p>
+      <p><b>Stars</b> show how sure we are of the spot: 5 stars is a named farm or mill, 1 or 2 stars is a long shot.</p>`; },
+    () => `<h2>Pick how it looks</h2><p>Tap each one to try it. You can change it later under <b>Help</b>.</p><div data-looks></div>
+      <p class="muted">Daylight is the easiest to read in bright sun.</p>`,
     () => { showTab('hunt'); return `<h2>Last step: put Dig Map on your home screen</h2>
       <label class="step"><input type="checkbox" class="must"><span>${FIRST_STEPS[4]}</span></label>
       <p>That's it. You can see this tour again any time with the <b>Help</b> button at the top.</p>`; }
@@ -214,7 +309,7 @@ function firstRun(force) {
   const show = () => {
     dialog(`${screens[i]()}<p class="muted">Step ${i + 1} of ${screens.length}</p>
       <div class="row">${i ? '<button id="tb">Back</button>' : ''}<button id="tn" class="brass">${i === screens.length - 1 ? 'Finish' : 'Next'}</button></div>`, b => {
-      const must = [...b.querySelectorAll('.must')];
+      drawLooks(b); const must = [...b.querySelectorAll('.must')];
       const upd = () => { $('tn').disabled = must.some(x => !x.checked); };
       must.forEach(x => x.onchange = upd); upd();
       if (i) $('tb').onclick = () => { i--; show(); };
@@ -227,28 +322,44 @@ function firstRun(force) {
         if ($('sw')) { const w = +$('sw').value; if (!(w >= 6 && w <= 120)) { $('sw').focus(); toast('Enter your swing in inches, for example 36.'); return; } cur.swingIn = w; }
         const kinds = [...b.querySelectorAll('[data-kind]')]; if (kinds.length) cur.kinds = kinds.filter(k => k.checked).map(k => k.dataset.kind);
         if (i === screens.length - 1) {
-          LS.set('me', cur); LS.set('tourDone', true); put('people', cur.id, cur);
+          LS.set('me', cur); LS.set('tourDone', true); LS.set('newLayoutSeen', true); put('people', cur.id, cur);
           me = cur; logEvent('tour_done', { kinds: cur.kinds, swingIn: cur.swingIn }); close(); $('who').textContent = cur.name; toast('All set'); return;
         }
         i++; show();
       };
-    });
+    }, { lock: true });
   };
   show();
 }
 
+// Shown once to people who already knew the old layout.
+function whatsNew() {
+  if (LS.get('newLayoutSeen', false)) return;
+  LS.set('newLayoutSeen', true);
+  dialog(`<h2>Dig Map has a new layout</h2>
+    <p>The map now fills your screen. Everything you had is still here.</p>
+    <p><b>Dug it</b> and <b>Note</b> are at the bottom of the map. <b>More</b>, next to them, has everything else, like Start a hunt and Upload Organic Maps.</p>
+    <p><b>Hunting</b> and <b>Research</b> are at the very bottom.</p>
+    <p><b>Pick how it looks.</b> Tap each one to try it. Daylight is the easiest to read in bright sun.</p><div data-looks></div>
+    <div class="row"><button id="wnOk" class="brass">Got it</button></div>`, b => { drawLooks(b); $('wnOk').onclick = close; });
+}
+
 // ---------- map ----------
-let map, layers = {}, here = null;
+let map, layers = {}, here = null, leadCanvas = null;
 // Popups must fit inside the map on a phone: cap their height so long ones scroll inside, and keep them clear of
 // the zoom and layer buttons.
 function popupFit() {
-  const mapH = Math.max(320, window.innerHeight * 0.55);
-  L.Popup.mergeOptions({ maxHeight: Math.max(170, Math.round(mapH - 150)), maxWidth: Math.min(320, window.innerWidth - 90),
-    autoPanPaddingTopLeft: L.point(56, 70), autoPanPaddingBottomRight: L.point(56, 24) });
+  const mapH = Math.max(300, $('map')?.clientHeight || window.innerHeight - 120);
+  L.Popup.mergeOptions({ maxHeight: Math.max(150, Math.min(360, Math.round(mapH - 260))), maxWidth: Math.min(320, window.innerWidth - 90),
+    autoPanPaddingTopLeft: L.point(62, 70), autoPanPaddingBottomRight: L.point(20, 110) });
 }
 popupFit(); window.addEventListener('resize', popupFit);
 function initMap() {
   map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([36.2, -86.8], 8);
+  map.attributionControl.setPrefix(false);
+  new ResizeObserver(() => { popupFit(); map.invalidateSize({ pan: false }); }).observe($('map'));
+  map.createPane('leads').style.zIndex = 390; // lead dots sit under paths, finds and notes
+  leadCanvas = L.canvas({ pane: 'leads', padding: .3, tolerance: 8 });
   // Free, keyless map pictures. Default: USGS aerial photo + USGS road names + USGS creeks (public domain).
   // If the USGS photo pictures don't arrive, switch to Esri's aerial photo and labels automatically.
   const U = n => `https://basemap.nationalmap.gov/arcgis/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
@@ -282,6 +393,7 @@ function initMap() {
   layers.past = L.layerGroup().addTo(map);
   layers.me = L.layerGroup().addTo(map);
   map.on('zoomend', () => drawHunt());
+  map.on('click', huntMapClick);
   map.on('popupopen', e => {
     const pb = e.popup.getElement()?.querySelector('[data-delpast]');
     if (pb) pb.onclick = async () => { const id = pb.dataset.delpast, f = store.data.finds[id]; if (!f || !confirm('Remove this past find for everyone?')) return; await del('finds', id); logEvent('past_find_removed', { cat: f.cat, year: f.year }); map.closePopup(); toast('Past find removed'); };
@@ -373,6 +485,7 @@ function placeOptions() {
   const sel = $('prop'), cur = currentPlace();
   const places = Object.entries(store.data.places).sort((a, b) => (a[1].name || '').localeCompare(b[1].name || ''));
   sel.innerHTML = `<option value="">Pick a place</option>` + places.map(([id, p]) => `<option value="${esc(id)}"${id === cur ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  $('placeChip').textContent = store.data.places[cur]?.name || 'Pick a place';
 }
 function newPlace(cb) {
   dialog(`<h2>New place</h2>
@@ -479,7 +592,7 @@ function pastMenu() {
 let pinBanner = null, pinLast = { year: null, foundBy: null };
 function pinMode() {
   if (!map) return;
-  showTab('hunt');
+  closeSheets(); showTab('hunt');
   endPinMode();
   pinBanner = document.createElement('div'); pinBanner.className = 'pinbanner';
   pinBanner.innerHTML = `<span>Tap the map where it was found</span><button id="pinStop" class="small">Done</button>`;
@@ -487,10 +600,11 @@ function pinMode() {
   L.DomEvent.disableClickPropagation(pinBanner);
   $('pinStop').onclick = endPinMode;
   $('map').classList.add('picking');
-  map.once('click', e => pinForm(e.latlng.lat, e.latlng.lng));
-  $('map').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  map.on('click', pinTap);
 }
-function endPinMode() { pinBanner?.remove(); pinBanner = null; map?.off('click'); $('map')?.classList.remove('picking'); }
+function endPinMode() { pinBanner?.remove(); pinBanner = null; map?.off('click', pinTap); $('map')?.classList.remove('picking'); }
+function pinTap(e) { pinForm(e.latlng.lat, e.latlng.lng); }
+function huntMapClick() { if (!pinBanner) closeSheet('leadPanel'); }
 function pinForm(lat, lon) {
   endPinMode();
   const tmp = L.circleMarker([lat, lon], { radius: 9, color: '#111', weight: 2, fillColor: '#e8c15a', fillOpacity: 1 }).addTo(layers.finds);
@@ -598,7 +712,7 @@ async function pastPreview(text, foundBy) {
   const rows = parsePastList(text);
   if (!rows.length) { toast('Paste a list first'); return; }
   if (rows.length > 500) { toast('That is a lot. Please paste 500 lines or fewer at a time.'); return; }
-  dialog(`<h2>Checking ${rows.length} line${rows.length === 1 ? '' : 's'}</h2><p id="plP">Looking up places…</p>`);
+  dialog(`<h2>Checking ${rows.length} line${rows.length === 1 ? '' : 's'}</h2><p id="plP">Looking up places…</p>`, null, { lock: true });
   const need = rows.filter(r => r.lat == null && r.where);
   for (let i = 0; i < need.length; i++) {
     const r = need[i];
@@ -696,7 +810,7 @@ function drawHunt() {
   if (!map) return;
   placeOptions();
   const place = currentPlace();
-  layers.tracks.clearLayers(); layers.finds.clearLayers(); layers.past.clearLayers(); layers.notes.clearLayers(); layers.gaps.clearLayers(); layers.leads.clearLayers();
+  layers.tracks.clearLayers(); layers.finds.clearLayers(); layers.past.clearLayers(); layers.notes.clearLayers(); layers.gaps.clearLayers();
   const z = map.getZoom();
   const tracks = placeTracks(place).filter(t => !hidden.has(t.day + '|' + t.by));
   for (const t of tracks) {
@@ -723,15 +837,23 @@ function drawHunt() {
     L.marker([n.lat, n.lon], { icon: noteIcon(col) }).addTo(layers.notes)
       .bindPopup(`<b>Note</b><br>${esc(n.text)}<br><span class="muted">${esc(n.byName)}, ${esc(new Date(n.at).toLocaleString())}</span><br><button class="small" data-delnote="${esc(id)}" style="margin-top:6px">Remove this note</button>`);
   }
-  if ($('showLeads').checked) for (const l of LEADS.filter(l => l.lat)) {
-    L.circleMarker([l.lat, l.lon], { radius: 6, color: '#e8c15a', weight: 2, fillColor: '#1d2a1f', fillOpacity: .9 }).addTo(layers.leads).bindPopup(leadPopup(l));
-  }
+  drawHuntLeads();
   const people = {}; tracks.forEach(t => people[t.byName] = t.color);
   $('legend').innerHTML = Object.entries(people).map(([n, c]) => `<span><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('') + (tracks.length ? '<span><i style="background:#d95d39;opacity:.6"></i>Nobody has been here</span>' : '');
   drawPlaceBox(place);
   emit('hunt-drawn', { map, place, layer: layers.finds });
 }
+// Lead dots on the Hunting map. Drawn once on a canvas and kept, because there are thousands of them.
+let huntLeadsKey = '';
+function drawHuntLeads() {
+  const key = $('showLeads').checked ? 'on' + LEADS.length : 'off'; if (key === huntLeadsKey) return;
+  huntLeadsKey = key; layers.leads.clearLayers(); if (key === 'off') return;
+  for (const l of LEADS) if (l.lat) L.circleMarker([l.lat, l.lon], { renderer: leadCanvas, radius: 6, color: '#e8c15a', weight: 2, fillColor: '#1d2a1f', fillOpacity: .9, bubblingMouseEvents: false })
+    .on('click', e => { if (pinBanner) pinTap(e); else openLead(l); }).addTo(layers.leads);
+}
 function drawPlaceBox(place) {
+  if ($('pset') && $('pset') === document.activeElement && $('placeInfo').dataset.place === place) return; // don't wipe what someone is typing
+  $('placeInfo').dataset.place = place;
   const p = store.data.places[place];
   if (!p) { $('placeInfo').innerHTML = '<p class="muted">Pick a place first.</p>'; return; }
   const finds = Object.values(store.data.finds).filter(f => f.place === place);
@@ -769,6 +891,7 @@ async function saveArea() {
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(`https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`);
   }
   if (urls.length > 1500) { toast('Zoom in closer to the field first.'); return; }
+  toast('Saving the map pictures. Keep Dig Map open.');
   const c = await caches.open('digmap-tiles-v1'); let n = 0;
   for (const u of urls) { try { if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); } n++; } catch {} }
   toast(`Saved ${n} map pieces for this area`);
@@ -838,19 +961,84 @@ function pastNear() {
 let LEADS = [];
 const TRUST = (n, l) => l && l.checked === false ? '<span class="trust verify">Unchecked: computer-read mention</span>' : n >= 4 ? '<span class="trust strong">Strong lead</span>' : '<span class="trust verify">Verify this one yourself</span>';
 const STAR = n => '★'.repeat(n) + '☆'.repeat(5 - n);
-function leadHTML(l) {
-  const st = store.data.leadStatus[l.id]?.status || 'not yet';
-  return `<div class="lead"><h3>${esc(l.place || 'Unnamed place')}${l.county ? ', ' + esc(l.county) + ' County' : ''}, ${esc(l.state)}</h3>
-    <div><span class="stars" title="${l.stars} of 5">${STAR(l.stars)}</span> ${TRUST(l.stars, l)} <span class="pill">${esc(l.type)}</span>${l.hurried === 'yes' ? '<span class="pill">left in a hurry</span>' : ''}<span class="pill">${esc(l.date || 'date unknown')}</span></div>
-    ${l.quote ? `<blockquote>${esc(l.quote)}</blockquote>` : ''}
-    ${l.notes ? `<p class="muted">${esc(l.notes)}</p>` : ''}
-    <p class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}${l.url && /^https:\/\//.test(l.url) ? ` <a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}</p>
-    <label>Status <select data-lead="${esc(l.id)}">${STATUS.map(s => `<option value="${s}"${st === s ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select></label>
-    ${fitHTML(l)}<p class="muted">${esc(geoLabel(l))}${l.dist != null ? ` ${l.dist.toFixed(1)} miles away (straight line).` : ''}${l.lat ? ` <button class="small" data-show="${esc(l.id)}">Show on map</button>` : ''}</p></div>`;
+const KIND = { camp: 'Camp', 'winter quarters': 'Winter quarters', 'march halt/route': 'March', 'resupply/depot/trading post': 'Supply depot', 'battle/skirmish': 'Fight', 'hasty retreat/rout': 'Fast retreat' };
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function niceDate(d) { const m = /^(\d{4})-(\d\d)(?:-(\d\d))?$/.exec(d || ''); return m && MONTHS[m[2] - 1] ? `${MONTHS[m[2] - 1]} ${m[3] ? +m[3] + ', ' : ''}${m[1]}` : (d || 'Date unknown'); }
+// Short name: the place text up to the first ";" or "(", about 60 characters.
+function leadName(l) {
+  const full = (l.place || '').trim(); let n = full.split(/[;(]/)[0].trim().replace(/[,:]$/, '') || full || 'Unnamed place';
+  if (n.length > 60) n = n.slice(0, 60).replace(/\s+\S*$/, '').replace(/[,:]$/, '') + '…';
+  return n;
 }
-let geoFilter = null; // {kind:'near'|'route', ...}
-function drawLeads() {
-  if (!LEADS.length) return;
+const leadCounty = l => [l.county ? l.county + ' County' : '', l.state].filter(Boolean).join(', ');
+const miles = d => d == null ? '' : d < 10 ? `${d.toFixed(1)} mi` : `${Math.round(d)} mi`;
+function leadMiles(l) { return l.dist != null ? l.dist : here && l.lat ? dist([here.lat, here.lon], [l.lat, l.lon]) / 1609.34 : null; }
+function leadCard(l) {
+  const d = leadMiles(l);
+  return `<button class="leadcard" data-open="${esc(l.id)}"><b>${esc(leadName(l))}</b><span class="stars" title="${l.stars} of 5">${STAR(l.stars)}</span> <span>${esc(niceDate(l.date))}${d != null ? ' · ' + miles(d) : ''}</span><br><span class="muted">${esc(leadCounty(l))}${l.lat ? '' : ' · no map spot yet'}</span></button>`;
+}
+
+// ---------- one lead, in the slide-up panel ----------
+let panelLead = null, selMark = null;
+function leadPanelHTML(l) {
+  const st = store.data.leadStatus[l.id]?.status || 'not yet', d = here && l.lat ? dist([here.lat, here.lon], [l.lat, l.lon]) / 1609.34 : null, o = store.data.owners[l.id];
+  const spot = l.lat ? `${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}` : '', copy = l.addr || spot;
+  const link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
+  const top = `<div class="lp"><span class="stars" title="${l.stars} of 5">${STAR(l.stars)}</span> ${TRUST(l.stars, l)}</div>
+    <div class="lp"><b>${esc(KIND[l.type] || l.type)}</b>, ${esc(niceDate(l.date))}${l.hurried === 'yes' ? '. Left in a hurry' : ''}<br><span class="muted">${esc(leadCounty(l))}${d != null ? `, ${miles(d)} from you in a straight line` : ''}</span></div>
+    ${l.protected ? '<div class="lp-flag">Check the land rules before you dig. See More.</div>' : ''}${l.underwater ? '<div class="lp-flag">Water may cover this spot. See More.</div>' : ''}
+    ${l.lat ? `<div class="lp-btns"><a class="btnlink" href="https://www.google.com/maps/dir/?api=1&destination=${l.lat.toFixed(5)},${l.lon.toFixed(5)}" target="_blank" rel="noopener">Navigate here</a><button data-copy="${esc(copy)}">${l.addr ? 'Copy address' : 'Copy GPS spot'}</button></div>
+    <div class="lp muted">${l.addr ? `Nearest address: ${esc(l.addr)}${l.addrM != null ? `, about ${yards(l.addrM)} from the spot` : ''}` : l.geo === 'fit' ? esc(precText(l)) : esc(geoLabel(l))}</div>` : '<p class="muted">No map spot yet. The source doesn\'t say enough to place it.</p>'}`;
+  const more = `<label class="field"><span>Where this one stands</span><select id="lpStatus">${STATUS.map(s => `<option value="${s}"${st === s ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select></label>
+    ${l.protected ? `<p class="warn"><b>Land rules:</b> ${esc(l.protected)}</p>` : ''}${l.underwater ? `<p class="warn"><b>Water:</b> ${esc(l.underwater)}</p>` : ''}
+    ${leadName(l) !== (l.place || '').trim() && l.place ? `<h3>The place</h3><p>${esc(l.place)}</p>` : ''}
+    ${l.quote || l.notes || l.title ? '<h3>What the source says</h3>' : ''}${l.quote ? `<blockquote>${esc(l.quote)}</blockquote>` : ''}
+    <p class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}</p>${l.url && /^https:\/\//.test(l.url) ? `<p>${link(l.url, '<b>Read the source</b>')}</p>` : ''}
+    ${l.notes ? `<h3>Notes</h3><p>${esc(l.notes)}</p>` : ''}
+    ${l.lat ? `<h3>Why this spot</h3>${l.geo === 'fit' ? `<div class="fit"><b>${esc(precText(l))}</b>${l.saidDesc ? `<br><span class="muted">Where he said: ${esc(l.saidDesc)}</span>` : ''}<br><b>Best fit:</b> ${esc(l.fitWhy)}${l.fitMap ? `<br><span class="muted">Placed using: ${esc(l.fitMap)}</span>` : ''}${(l.fitUrls || []).length ? '<br>' + l.fitUrls.map((u, i) => link(u, 'Placement source ' + (i + 1))).join(' · ') : ''}</div>` : `<p>${esc(geoLabel(l)) || 'Added without a note on how it was placed.'}</p>`}
+    <p>${spot} <button class="small" data-copy="${spot}">Copy</button></p><p>${link(mapsLink(l), 'Open in Google Maps')}</p>` : ''}
+    ${o ? `<p>${o.name ? `<b>Owner on county records:</b> ${esc(o.name)} <span class="muted">(${esc(o.source || 'county property records')}${o.asOf ? ', checked ' + esc(o.asOf) : ''})</span>` : `<span class="muted">Owner: not found in county records (${esc(o.source || '')})</span>`}</p>` : ''}`;
+  return `${top}<button id="lpMore" class="wide" aria-expanded="false">More about this lead</button>${l.lat ? '<button id="lpShow" class="wide" style="margin-top:10px">Show on the map</button>' : ''}<div id="lpDetails" hidden>${more}</div>`;
+}
+// from: 'list' keeps the list open underneath, so closing the panel goes back to it.
+function openLead(l, from) {
+  const onHunt = !$('hunt').hidden, m = onHunt ? map : rmap;
+  panelLead = l; $('leadName').textContent = leadName(l); $('leadBody').innerHTML = leadPanelHTML(l);
+  $('leadPanel').classList.add('half');
+  if (from !== 'list') { closeSheet('moreSheet'); closeSheet('filterSheet'); closeSheet('listSheet'); }
+  openSheet('leadPanel'); markLead(l, m);
+  if (from !== 'list') liftPin(l, m);
+  if ($('lpShow')) { $('lpShow').hidden = from !== 'list'; $('lpShow').onclick = () => { closeSheet('listSheet'); $('scrim').hidden = true; m.setView([l.lat, l.lon], Math.max(m.getZoom(), rough(l) ? 10 : 13), { animate: false }); $('leadPanel').classList.add('half'); $('leadBody').scrollTop = 0; $('lpShow').hidden = true; markLead(l, m); liftPin(l, m); }; }
+  $('lpMore').onclick = () => {
+    const open = $('lpDetails').hidden; $('lpDetails').hidden = !open; $('lpMore').textContent = open ? 'Show less' : 'More about this lead'; $('lpMore').setAttribute('aria-expanded', open);
+    $('leadPanel').classList.toggle('half', !open);
+  };
+  $('lpStatus').onchange = e => { put('leadStatus', l.id, { status: e.target.value, at: Date.now(), by: me?.name || '' }); logEvent('lead_status', { lead: l.id, status: e.target.value }); toast('Marked: ' + STATUS_LABEL[e.target.value]); };
+}
+onSheetClose.leadPanel = () => { panelLead = null; selMark?.remove(); selMark = null; };
+function markLead(l, m) {
+  selMark?.remove(); selMark = null;
+  if (l.lat && m) selMark = L.circleMarker([l.lat, l.lon], { radius: 15, color: '#fff', weight: 4, fill: false, interactive: false }).addTo(m);
+}
+// Move the map so the tapped pin isn't hidden behind the panel.
+function liftPin(l, m) {
+  if (!l.lat || !m) return;
+  const h = m.getSize().y, box = m.getContainer().getBoundingClientRect(), top = $('leadPanel').getBoundingClientRect().top - box.top;
+  const p = m.latLngToContainerPoint([l.lat, l.lon]), want = Math.max(70, Math.min(h, top) / 2 + 20);
+  if (p.y > top - 50 || p.y < 70 || p.x < 40 || p.x > box.width - 40) m.panBy([p.x < 40 || p.x > box.width - 40 ? p.x - box.width / 2 : 0, p.y - want]);
+}
+
+let geoFilter = null; // {kind:'near'|'spot'|'route', ...}
+let shownLeads = [], leadsTotal = 0;
+function filterCount() {
+  return ['q', 'fState', 'fType', 'fStatus'].filter(id => $(id).value.trim()).length + ($('fStars').value !== '0') + $('rUnchecked').checked + (geoFilter && geoFilter.kind !== 'spot' ? 1 : 0);
+}
+function geoText() {
+  const who = geoFilter?.typed ? 'the typed spot' : 'you';
+  return !geoFilter ? '' : geoFilter.kind === 'spot' ? ' around the spot you tapped' : geoFilter.kind === 'near' ? (geoFilter.mi < 1e6 ? ` within ${geoFilter.mi} miles of ${who}` : `, closest to ${who} first`) : ' along your route';
+}
+const nLeads = n => `${n.toLocaleString('en-US')} lead${n === 1 ? '' : 's'}`;
+function filterLeads() {
   const q = $('q').value.trim().toLowerCase(), fs = $('fState').value, ft = $('fType').value, fst = +$('fStars').value, fstat = $('fStatus').value;
   const fstv = $('fStars').value, showUn = $('rUnchecked')?.checked; let list = LEADS.filter(l => (showUn || l.checked !== false) && (!fs || l.state === fs) && (!ft || l.type === ft) && (fstv === 'fit' ? (l.geo === 'fit' && l.prec !== 'town') : fstv === 'field' ? l.prec === 'field' : fst >= 0 ? l.stars >= fst : l.stars <= -fst) && (!fstat || (store.data.leadStatus[l.id]?.status || 'not yet') === fstat) && (!q || (l.place + ' ' + l.quote + ' ' + l.title + ' ' + l.county).toLowerCase().includes(q)));
   list.forEach(l => l.dist = null);
@@ -864,15 +1052,32 @@ function drawLeads() {
       return l;
     }).filter(l => l.dist <= mi).sort((a, b) => a.dist - b.dist);
   } else { const pr = l => ({ field: 3, area: 2, town: 1 }[l.prec] || 0); list.sort((a, b) => b.stars - a.stars || pr(b) - pr(a)); }
-  drawResearchMap(geoFilter ? list : all);
-  const shown = list.slice(0, 200), unplaced = all.filter(l => !l.lat).length;
-  const who = geoFilter?.typed ? 'the typed spot' : 'you'; const what = !geoFilter ? '' : geoFilter.kind === 'spot' ? ' around the spot you tapped' : geoFilter.kind === 'near' ? (geoFilter.mi < 1e6 ? ` within ${geoFilter.mi} miles of ${who}` : `, closest to ${who} first`) : ' along your line';
-  $('rcount').innerHTML = `${list.length} lead${list.length === 1 ? '' : 's'}${what}${list.length > 200 ? ', showing the first 200' : ''}.${geoFilter ? ' <button id="clearGeo" class="small">Show all leads</button>' : ` ${unplaced} of these have no map spot yet, so they're in the list but not on the map.`}`;
-  if ($('clearGeo')) $('clearGeo').onclick = () => { geoFilter = null; drawLeads(); };
-  $('leads').innerHTML = shown.map(leadHTML).join('');
-  $('leads').querySelectorAll('[data-show]').forEach(b => b.onclick = () => { const l = LEADS.find(x => x.id === b.dataset.show); if (!l) return; rmap.setView([l.lat, l.lon], rough(l) ? 10 : 13); L.popup().setLatLng([l.lat, l.lon]).setContent(leadPopup(l)).openOn(rmap); $('rmap').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  $('leads').querySelectorAll('[data-lead]').forEach(s => s.onchange = () => { put('leadStatus', s.dataset.lead, { status: s.value, at: Date.now(), by: me?.name || '' }); logEvent('lead_status', { lead: s.dataset.lead, status: s.value }); });
+  return { list, all };
 }
+function drawLeads() {
+  if (!LEADS.length) return;
+  const { list, all } = filterLeads();
+  drawResearchMap(geoFilter ? list : all);
+  shownLeads = list; leadsTotal = all.filter(l => !l.lat).length;
+  const n = filterCount();
+  $('rListN').textContent = `List (${list.length.toLocaleString('en-US')})`;
+  $('rFiltersN').textContent = n ? `Filters (${n})` : 'Filters';
+  $('fDone').textContent = 'Show ' + nLeads(list.length); $('fClear').disabled = !n;
+  $('rChip').hidden = !geoFilter; if (geoFilter) $('rChip').innerHTML = `<span>${nLeads(list.length)}${esc(geoText())}</span><span aria-hidden="true">✕</span>`;
+  $('rChip').setAttribute('aria-label', 'Show all leads again');
+  if (!$('listSheet').hidden) drawLeadList();
+}
+function drawLeadList() {
+  const list = shownLeads;
+  $('rcount').innerHTML = `${nLeads(list.length)}${esc(geoText())}${list.length > 200 ? ', showing the first 200' : ''}.${geoFilter ? ' <button id="clearGeo" class="small">Show all leads</button>' : leadsTotal ? ` ${leadsTotal.toLocaleString('en-US')} of these have no map spot yet, so they're in the list but not on the map.` : ''}`;
+  if ($('clearGeo')) $('clearGeo').onclick = clearGeo;
+  $('leads').innerHTML = list.slice(0, 200).map(leadCard).join('');
+  $('leads').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const l = LEADS.find(x => x.id === b.dataset.open); if (l) openLead(l, 'list'); });
+}
+function openList() { openSheet('listSheet'); drawLeadList(); }
+function clearGeo() { geoFilter = prevGeo = null; drawLeads(); }
+let prevGeo = null; // the filter to go back to after looking around a tapped spot
+onSheetClose.listSheet = () => { if (geoFilter?.kind === 'spot') { geoFilter = prevGeo; prevGeo = null; drawLeads(); } }; // a tapped spot only lasts while its list is open
 function routeDist(r, l) { // straight-line corridor between two points
   const kx = Math.cos(r.a[0] * Math.PI / 180) * 111320, ky = 110540, xy = p => [p[1] * kx, p[0] * ky];
   return segDist(xy([l.lat, l.lon]), xy(r.a), xy(r.b));
@@ -907,17 +1112,17 @@ function parseCoords(t) {
   return ok(lat, lon);
   function ok(a, b) { return a >= -90 && a <= 90 && b >= -180 && b <= 180 ? { lat: a, lon: b } : null; }
 }
+function fitAround(lat, lon) { const mi = +$('radius').value; if (mi) rmap.fitBounds(L.latLng(lat, lon).toBounds(mi * 2 * 1609.34)); else rmap.setView([lat, lon], 8); }
 function goToCoords(inputId, which) {
   const c = parseCoords($(inputId).value);
   if (!c) { toast('Type it like 36.1234, -87.5678'); return; }
   if (which === 'research') {
     geoFilter = { kind: 'near', lat: c.lat, lon: c.lon, typed: true };
     drawLeads();
-    const mi = +$('radius').value;
-    if (mi) rmap.fitBounds(L.latLng(c.lat, c.lon).toBounds(mi * 2 * 1609.34)); else rmap.setView([c.lat, c.lon], 8);
+    closeSheets(); fitAround(c.lat, c.lon);
     logEvent('coords_search', { lat: c.lat, lon: c.lon });
   } else {
-    map.setView([c.lat, c.lon], Math.max(map.getZoom(), 16));
+    closeSheets(); map.setView([c.lat, c.lon], Math.max(map.getZoom(), 16));
     L.circleMarker([c.lat, c.lon], { radius: 9, color: '#111', weight: 2, fillColor: '#e53935', fillOpacity: 1 }).addTo(layers.me).bindTooltip(`${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`).openTooltip();
   }
 }
@@ -929,17 +1134,7 @@ const PREC = { field: 'Field level', area: 'Area level', town: 'Town level' };
 const PREC_COLOR = { field: '#4caf50', area: '#e8c15a', town: '#9e9e9e' };
 const yards = m => m >= 1609 ? `${(m / 1609).toFixed(1)} miles` : `${Math.round(m * 1.094 / 10) * 10} yards`;
 function precText(l) { return l.geo === 'fit' ? `${PREC[l.prec] || 'Narrowed'}: search within about ${yards(l.radius || 0)} of the spot.` : ''; }
-function ownerHTML(l) {
-  // Owner lookup button removed Dec 22 (the state viewer's search kept saying no records found); the family looks owners up their own way.
-  if (!l.lat) return '';
-  const copyText = l.addr || `${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}`;
-  return `<br><span class="copyrow"><b>${esc((l.county || '').trim())} County</b>, ${l.addr ? esc(l.addr) : 'coordinates ' + esc(copyText)} <button class="small copybtn" data-copy="${esc(copyText)}">Copy${l.addr ? ' address' : ''}</button></span>`;
-}
 const mapsLink = l => `https://www.google.com/maps/search/?api=1&query=${l.lat.toFixed(5)},${l.lon.toFixed(5)}`;
-function fitHTML(l) {
-  if (l.geo !== 'fit') return '';
-  return `<div class="fit"><b>${esc(precText(l))}</b><br>${l.saidDesc ? `<span class="muted">Where he said: ${esc(l.saidDesc)}</span><br>` : ''}<b>Best fit:</b> ${esc(l.fitWhy)}<br><span class="muted">Placed using: ${esc(l.fitMap)}</span>${l.underwater ? `<br><span class="warn">Water: ${esc(l.underwater)}</span>` : ''}${l.protected ? `<br><span class="warn">No detecting: ${esc(l.protected)}</span>` : ''}<br>${(l.fitUrls || []).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">Placement source ${i + 1}</a>`).join(' · ')}${(() => { const o = store.data.owners[l.id]; return o ? (o.name ? `<br><b>Owner on county records:</b> ${esc(o.name)} <span class="muted">(${esc(o.source || 'county property records')}${o.asOf ? ', checked ' + esc(o.asOf) : ''})</span>` : `<br><span class="muted">Owner: not found in county records (${esc(o.source || '')})</span>`) : ''; })()}${l.addr ? `<br><b>Nearest address:</b> ${esc(l.addr)}${l.addrM != null ? ` <span class="muted">(about ${yards(l.addrM)} from the spot; address data from OpenStreetMap)</span>` : ''}` : ''}<br><a class="btnlink" style="margin-top:6px;padding:8px 12px" href="https://www.google.com/maps/dir/?api=1&destination=${l.lat.toFixed(5)},${l.lon.toFixed(5)}" target="_blank" rel="noopener">Navigate here</a> <a href="${mapsLink(l)}" target="_blank" rel="noopener">Open in Google Maps</a>${ownerHTML(l)} <span class="muted">(${l.lat.toFixed(5)}, ${l.lon.toFixed(5)})</span></div>`;
-}
 function geoLabel(l) {
   if (!l.lat) return 'No map spot yet.';
   if (l.geo === 'fit') return '';
@@ -971,9 +1166,26 @@ const HeatLayer = L.Layer.extend({
     g.putImageData(img, 0, 0);
   }
 });
+// Along my route: two taps on the map, with a banner that says what to do next.
+let routeBanner = null;
+function startRoute() {
+  closeSheets(); endRoute(); routePick = []; rlayers.geo.clearLayers();
+  routeBanner = document.createElement('div'); routeBanner.className = 'pinbanner';
+  routeBanner.innerHTML = '<span>Tap where you start</span><button class="small">Cancel</button>';
+  $('rmap').appendChild(routeBanner); $('rmap').classList.add('picking'); L.DomEvent.disableClickPropagation(routeBanner);
+  routeBanner.querySelector('button').onclick = () => { endRoute(); drawResearchMap(); };
+}
+function endRoute() { routePick = null; routeBanner?.remove(); routeBanner = null; $('rmap').classList.remove('picking'); }
+function routeTap(ll) {
+  routePick.push(ll); L.circleMarker(ll, { radius: 9, color: '#111', fillColor: '#e8c15a', fillOpacity: 1 }).addTo(rlayers.geo);
+  if (routePick.length < 2) { routeBanner.querySelector('span').textContent = 'Now tap where you are going'; return; }
+  geoFilter = { kind: 'route', a: routePick[0], b: routePick[1] }; endRoute(); drawLeads(); rmap.fitBounds([geoFilter.a, geoFilter.b], { padding: [40, 60] });
+}
 function initResearchMap() {
   if (rmap) return;
-  rmap = L.map('rmap', { zoomControl: true, maxZoom: 19, preferCanvas: true }).fitBounds(TN_BOUNDS);
+  rmap = L.map('rmap', { zoomControl: true, maxZoom: 19, renderer: L.canvas({ padding: .3, tolerance: 8 }) }).fitBounds(TN_BOUNDS);
+  rmap.attributionControl.setPrefix(false);
+  new ResizeObserver(() => rmap.invalidateSize({ pan: false })).observe($('rmap'));
   const topo = L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 16, attribution: 'USGS The National Map' });
   const topoClose = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { minZoom: 17, maxZoom: 19, attribution: 'Esri' });
   const street = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' });
@@ -986,16 +1198,16 @@ function initResearchMap() {
   rlayers.geo = L.layerGroup().addTo(rmap);
   rmap.on('zoomend', drawResearchMap);
   rmap.on('click', e => {
-    if (routePick) { routePick.push([e.latlng.lat, e.latlng.lng]); L.circleMarker(e.latlng, { radius: 7, color: '#111', fillColor: '#e8c15a', fillOpacity: 1 }).addTo(rlayers.geo); if (routePick.length === 2) { geoFilter = { kind: 'route', a: routePick[0], b: routePick[1] }; routePick = null; toast('Showing leads along that line'); drawLeads(); } else toast('Now tap where you are going.'); return; }
+    if (routePick) { routeTap([e.latlng.lat, e.latlng.lng]); return; }
+    if (!$('leadPanel').hidden) { closeSheet('leadPanel'); return; }
     // Tap anywhere: list the leads around that spot (about a finger's width on the screen).
-    const p = rmap.latLngToContainerPoint(e.latlng), q = rmap.containerPointToLatLng([p.x + 30, p.y]);
+    const p = rmap.latLngToContainerPoint(e.latlng), q = rmap.containerPointToLatLng([p.x + 30, p.y]), was = geoFilter;
     geoFilter = { kind: 'spot', lat: e.latlng.lat, lon: e.latlng.lng, mi: Math.max(1, dist([e.latlng.lat, e.latlng.lng], [q.lat, q.lng]) / 1609.34) };
-    drawLeads(); $('rcount').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const hit = filterLeads().list.length; if (!hit) { geoFilter = was; filterLeads(); toast('No leads right there. Tap closer to a dot or a red spot.'); return; }
+    prevGeo = was; drawLeads(); openList();
   });
 }
-function leadPopup(l) {
-  return `<b>${esc((l.place || 'Unnamed place').slice(0, 120))}</b><br><span class="stars">${STAR(l.stars)}</span> ${TRUST(l.stars, l)}<br>${esc(l.type)}${l.date ? ', ' + esc(l.date) : ''}<br><span class="muted">${esc(geoLabel(l))}</span>${fitHTML(l)}<br><span class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}</span>${l.url && /^https:\/\//.test(l.url) ? `<br><a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}`;
-}
+function pinClick(l) { if (routePick) routeTap([l.lat, l.lon]); else openLead(l); }
 function drawResearchMap(list) {
   if (!rmap) return;
   if (Array.isArray(list)) rmap._list = list; list = rmap._list || [];
@@ -1008,16 +1220,16 @@ function drawResearchMap(list) {
     const c = PREC_COLOR[l.prec];
     if (l.saidLat && dist([l.lat, l.lon], [l.saidLat, l.saidLon]) > 60) {
       L.polyline([[l.saidLat, l.saidLon], [l.lat, l.lon]], { color: c, weight: 2, dashArray: '6 6', interactive: false }).addTo(rlayers.pins);
-      L.circleMarker([l.saidLat, l.saidLon], { radius: 5, color: c, weight: 2, fill: true, fillOpacity: 0, bubblingMouseEvents: false }).bindTooltip('Where he said').bindPopup(leadPopup(l)).addTo(rlayers.pins);
+      L.circleMarker([l.saidLat, l.saidLon], { radius: 5, color: c, weight: 2, fill: true, fillOpacity: 0, bubblingMouseEvents: false }).bindTooltip('Where he said').on('click', () => pinClick(l)).addTo(rlayers.pins);
     }
-    L.circle([l.lat, l.lon], { radius: Math.max(80, l.radius || 300), color: c, weight: 2, fillColor: c, fillOpacity: .18, bubblingMouseEvents: false }).bindPopup(leadPopup(l)).addTo(rlayers.pins);
+    L.circle([l.lat, l.lon], { radius: Math.max(80, l.radius || 300), color: c, weight: 2, fillColor: c, fillOpacity: .18, bubblingMouseEvents: false }).on('click', () => pinClick(l)).addTo(rlayers.pins);
   }
   if (z >= 8 || !$('rHeat').checked) for (const l of placed) {
     if (rough(l) && !showRough) continue;
     const m = rough(l)
       ? L.circleMarker([l.lat, l.lon], { radius: 7, color: starColor(l.stars), weight: 2, dashArray: '3 3', fill: true, fillOpacity: 0, bubblingMouseEvents: false })
       : L.circleMarker([l.lat, l.lon], { radius: 4 + l.stars, color: l.geo === 'fit' ? PREC_COLOR[l.prec] : '#111', weight: l.geo === 'fit' ? 3 : 1.5, fillColor: starColor(l.stars), fillOpacity: .95, bubblingMouseEvents: false });
-    m.bindPopup(leadPopup(l)).addTo(rlayers.pins);
+    m.on('click', () => pinClick(l)).addTo(rlayers.pins);
   }
   rlayers.geo.clearLayers();
   if (geoFilter?.kind === 'near') { L.circleMarker([geoFilter.lat, geoFilter.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#2196f3', fillOpacity: 1 }).addTo(rlayers.geo); if (geoFilter.mi < 1e6) L.circle([geoFilter.lat, geoFilter.lon], { radius: geoFilter.mi * 1609.34, color: '#2196f3', weight: 2, fill: false }).addTo(rlayers.geo); }
@@ -1034,7 +1246,7 @@ async function loadLeads() {
   try { LEADS = await (await fetch('leads.json')).json(); } catch { LEADS = []; }
   const states = [...new Set(LEADS.map(l => l.state))].sort();
   $('fState').innerHTML = '<option value="">All states</option>' + states.map(s => `<option>${esc(s)}</option>`).join('');
-  drawLeads();
+  drawLeads(); if (map) drawHuntLeads();
 }
 
 // ---------- Ask Claude (research helper) ----------
@@ -1053,6 +1265,7 @@ function drawChat() {
     const lead = m.role === 'assistant' && (m.content.match(/<lead>([\s\S]*?)<\/lead>/) || [])[1];
     return `<div class="msg${m.role === 'user' ? ' me' : ''}">${chatHTML(m.content)}${lead ? `<div class="row"><button class="brass" data-addlead="${i}">Add to map</button></div>` : ''}</div>`;
   }).join('');
+  const cs = $('chatScroll'), last = $('chatLog').lastElementChild; if (last) cs.scrollTop = Math.max(0, last.offsetTop - cs.offsetTop - 8);
   $('chatLog').querySelectorAll('[data-addlead]').forEach(b => b.onclick = () => {
     const m = chat.messages[+b.dataset.addlead]; let L; try { L = JSON.parse(m.content.match(/<lead>([\s\S]*?)<\/lead>/)[1]); } catch { toast('That lead could not be read.'); return; }
     const id = 'chat-' + uid();
@@ -1081,16 +1294,19 @@ function mergeChatLeads() {
 
 // ---------- wiring ----------
 function showTab(t) {
-  $('hunt').hidden = t !== 'hunt'; $('research').hidden = t !== 'research'; $('ask').hidden = t !== 'ask';
+  closeSheets(); if (t !== 'research' && routePick) endRoute();
+  $('hunt').hidden = t !== 'hunt'; $('research').hidden = t !== 'research'; $('ask').hidden = t !== 'ask'; $('placeChip').hidden = t !== 'hunt';
   $('tab-hunt').classList.toggle('on', t === 'hunt'); $('tab-research').classList.toggle('on', t === 'research'); $('tab-ask').classList.toggle('on', t === 'ask');
   if (t === 'hunt') setTimeout(() => map?.invalidateSize(), 50);
   if (t === 'research') { const first = !rmap; initResearchMap(); setTimeout(() => { rmap.invalidateSize(); if (first) rmap.fitBounds(TN_BOUNDS); drawLeads(); }, 50); }
 }
+// The bars' heights, so the GPS look can run the map underneath them.
+new ResizeObserver(() => { const r = document.documentElement.style; r.setProperty('--hdr', $('topbar').offsetHeight + 'px'); r.setProperty('--nav', $('tabs').offsetHeight + 'px'); }).observe($('topbar'));
 {
   $('tab-hunt').onclick = () => showTab('hunt');
   $('tab-research').onclick = () => showTab('research');
   if (window.DIGMAP_CONFIG?.chatUrl) { $('tab-ask').hidden = false; $('tab-ask').onclick = () => showTab('ask'); $('chatSend').onclick = chatSend; $('chatNew').onclick = () => { chat = { id: uid(), messages: [] }; drawChat(); }; }
-  $('prop').onchange = e => { LS.set('place', e.target.value); const p = store.data.places[e.target.value]; if (p?.center) map.setView(p.center, 17); drawHunt(); };
+  $('prop').onchange = e => { LS.set('place', e.target.value); if (e.target.value) closeSheets(); const p = store.data.places[e.target.value]; if (p?.center) map.setView(p.center, 17); drawHunt(); };
   $('newprop').onclick = () => newPlace();
   $('dug').onclick = dug;
   $('dropNote').onclick = dropNote;
@@ -1103,8 +1319,18 @@ function showTab(t) {
   $('pastFinds').onclick = pastMenu;
   $('saveArea').onclick = saveArea;
   ['q', 'fState', 'fType', 'fStars', 'fStatus', 'radius'].forEach(id => $(id).addEventListener('input', drawLeads));
-  $('near').onclick = () => { if (!here) { toast('Waiting for GPS.'); return; } geoFilter = { kind: 'near', lat: here.lat, lon: here.lon }; drawLeads(); const mi = +$('radius').value; if (mi) rmap.fitBounds(L.latLng(here.lat, here.lon).toBounds(mi * 2 * 1609.34)); else rmap.setView([here.lat, here.lon], 8); };
-  $('route').onclick = () => { routePick = []; rlayers.geo.clearLayers(); $('rmap').scrollIntoView({ behavior: 'smooth', block: 'start' }); toast('Tap where you start on the map, then where you are going.'); };
+  $('near').onclick = () => { closeSheets(); if (!here) { toast('Waiting for GPS. Step outside and try again in a moment.'); return; } geoFilter = { kind: 'near', lat: here.lat, lon: here.lon }; drawLeads(); fitAround(here.lat, here.lon); };
+  $('route').onclick = startRoute;
+  $('rList').onclick = openList; $('rFilters').onclick = () => openSheet('filterSheet'); $('rChip').onclick = clearGeo;
+  $('fDone').onclick = () => closeSheet('filterSheet');
+  $('fClear').onclick = () => { $('q').value = $('fState').value = $('fType').value = $('fStatus').value = ''; $('fStars').value = '0'; $('rUnchecked').checked = false; clearGeo(); };
+  $('huntMore').onclick = $('placeChip').onclick = () => openSheet('moreSheet');
+  $('scrim').onclick = closeSheets;
+  document.querySelectorAll('.sheet').forEach(dragSheet);
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeSheet(b.closest('.sheet').id));
+  // An action in the More sheet puts the sheet away first, so its own window or the map shows.
+  $('moreSheet').addEventListener('click', e => { if (e.target.closest('.acts button, #newprop, #saveArea')) closeSheet('moreSheet'); }, true);
+  drawLooks($('moreSheet'));
   $('rHeat').onchange = () => drawResearchMap(); $('rUnchecked').onchange = drawLeads; $('rRough').onchange = () => drawResearchMap();
   $('fState').addEventListener('change', fitResearch);
   $('omHelp').onclick = organicHelp;
@@ -1114,15 +1340,17 @@ function showTab(t) {
   $('who').textContent = me ? me.name : '';
   $('help').onclick = () => dialog(`<h2>Help</h2>
     <div class="row"><button id="hTour" class="brass">Show me around again</button></div>
+    <h3>How Dig Map looks</h3><div data-looks></div>
     <div class="row"><button id="hReset">Start over as a new person</button></div>
     <p class="muted">Starting over only resets this phone (your name, color, swing and the tour). Everyone's hunts and finds stay on the shared map.</p>
-    <div class="row"><button id="hClose">Close</button></div>`, () => {
+    <div class="row"><button id="hClose">Close</button></div>`, b => {
+      drawLooks(b);
       $('hTour').onclick = () => { logEvent('tour_again'); firstRun(true); };
       $('hReset').onclick = () => { logEvent('start_over'); ['me', 'tourDone', 'place', 'hiddenHunts', 'localdata'].forEach(k => { try { localStorage.removeItem('digmap.' + k); } catch {} }); location.reload(); };
       $('hClose').onclick = close;
     });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   initMap();
-  initStore().then(() => { drawHunt(); firstRun(); });
+  initStore().then(() => { drawHunt(); if (LS.get('tourDone', false)) whatsNew(); else firstRun(); });
   loadLeads();
 }
