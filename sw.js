@@ -1,5 +1,5 @@
 // Offline: keeps the app files and any map tiles that were viewed or saved.
-const APP='digmap-app-v8', TILES='digmap-tiles-v1';
+const APP='digmap-app-v9', TILES='digmap-tiles-v1';
 const SHELL=['./','./index.html','./leads.json','./manifest.json','./icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(APP).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));

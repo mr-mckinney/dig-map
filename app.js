@@ -627,13 +627,13 @@ function leadHTML(l) {
     ${l.notes ? `<p class="muted">${esc(l.notes)}</p>` : ''}
     <p class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}${l.url && /^https:\/\//.test(l.url) ? ` <a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}</p>
     <label>Status <select data-lead="${esc(l.id)}">${STATUS.map(s => `<option value="${s}"${st === s ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select></label>
-    <p class="muted">${esc(geoLabel(l))}${l.dist != null ? ` ${l.dist.toFixed(1)} miles away (straight line).` : ''}${l.lat ? ` <button class="small" data-show="${esc(l.id)}">Show on map</button>` : ''}</p></div>`;
+    ${fitHTML(l)}<p class="muted">${esc(geoLabel(l))}${l.dist != null ? ` ${l.dist.toFixed(1)} miles away (straight line).` : ''}${l.lat ? ` <button class="small" data-show="${esc(l.id)}">Show on map</button>` : ''}</p></div>`;
 }
 let geoFilter = null; // {kind:'near'|'route', ...}
 function drawLeads() {
   if (!LEADS.length) return;
   const q = $('q').value.trim().toLowerCase(), fs = $('fState').value, ft = $('fType').value, fst = +$('fStars').value, fstat = $('fStatus').value;
-  let list = LEADS.filter(l => (!fs || l.state === fs) && (!ft || l.type === ft) && (fst >= 0 ? l.stars >= fst : l.stars <= -fst) && (!fstat || (store.data.leadStatus[l.id]?.status || 'not yet') === fstat) && (!q || (l.place + ' ' + l.quote + ' ' + l.title + ' ' + l.county).toLowerCase().includes(q)));
+  const fstv = $('fStars').value; let list = LEADS.filter(l => (!fs || l.state === fs) && (!ft || l.type === ft) && (fstv === 'fit' ? (l.geo === 'fit' && l.prec !== 'town') : fstv === 'field' ? l.prec === 'field' : fst >= 0 ? l.stars >= fst : l.stars <= -fst) && (!fstat || (store.data.leadStatus[l.id]?.status || 'not yet') === fstat) && (!q || (l.place + ' ' + l.quote + ' ' + l.title + ' ' + l.county).toLowerCase().includes(q)));
   list.forEach(l => l.dist = null);
   const all = list;
   if (geoFilter) {
@@ -644,7 +644,7 @@ function drawLeads() {
       else l.dist = dist([geoFilter.lat, geoFilter.lon], [l.lat, l.lon]) / 1609.34;
       return l;
     }).filter(l => l.dist <= mi).sort((a, b) => a.dist - b.dist);
-  } else list.sort((a, b) => b.stars - a.stars);
+  } else { const pr = l => ({ field: 3, area: 2, town: 1 }[l.prec] || 0); list.sort((a, b) => b.stars - a.stars || pr(b) - pr(a)); }
   drawResearchMap(geoFilter ? list : all);
   const shown = list.slice(0, 200), unplaced = all.filter(l => !l.lat).length;
   const what = !geoFilter ? '' : geoFilter.kind === 'spot' ? ' around the spot you tapped' : geoFilter.kind === 'near' ? (geoFilter.mi < 1e6 ? ` within ${geoFilter.mi} miles of you` : ', closest to you first') : ' along your line';
@@ -661,11 +661,21 @@ function routeDist(r, l) { // straight-line corridor between two points
 // ---------- research map (state map with hotspots) ----------
 let rmap, rlayers = {}, routePick = null;
 const TN_BOUNDS = [[34.95, -90.3], [36.7, -81.6]];
+const PREC = { field: 'Field level', area: 'Area level', town: 'Town level' };
+const PREC_COLOR = { field: '#4caf50', area: '#e8c15a', town: '#9e9e9e' };
+const yards = m => m >= 1609 ? `${(m / 1609).toFixed(1)} miles` : `${Math.round(m * 1.094 / 10) * 10} yards`;
+function precText(l) { return l.geo === 'fit' ? `${PREC[l.prec] || 'Narrowed'}: search within about ${yards(l.radius || 0)} of the spot.` : ''; }
+const mapsLink = l => `https://www.google.com/maps/search/?api=1&query=${l.lat.toFixed(5)},${l.lon.toFixed(5)}`;
+function fitHTML(l) {
+  if (l.geo !== 'fit') return '';
+  return `<div class="fit"><b>${esc(precText(l))}</b><br>${l.saidDesc ? `<span class="muted">Where he said: ${esc(l.saidDesc)}</span><br>` : ''}<b>Best fit:</b> ${esc(l.fitWhy)}<br><span class="muted">Placed using: ${esc(l.fitMap)}</span>${l.underwater ? `<br><span class="warn">Water: ${esc(l.underwater)}</span>` : ''}${l.protected ? `<br><span class="warn">No detecting: ${esc(l.protected)}</span>` : ''}<br>${(l.fitUrls || []).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">Placement source ${i + 1}</a>`).join(' · ')}<br><a href="${mapsLink(l)}" target="_blank" rel="noopener">Open this spot in Google Maps</a> <span class="muted">(${l.lat.toFixed(5)}, ${l.lon.toFixed(5)})</span></div>`;
+}
 function geoLabel(l) {
   if (!l.lat) return 'No map spot yet.';
+  if (l.geo === 'fit') return '';
   return { source: 'Spot taken from the source.', checked: 'Spot checked by hand.', place: `Placed at ${l.geoAt}. The source puts it at or near there.`, name: `Placed at ${l.geoAt}, the only place by that name in the state. It could be a different spot.`, county: `Rough: placed in the ${l.geoAt}, because the source names only the county.` }[l.geo] || '';
 }
-const rough = l => l.geo === 'county' || l.geo === 'name';
+const rough = l => l.geo === 'county' || l.geo === 'name' || (l.geo === 'fit' && l.prec === 'town');
 const starColor = n => ['#9e9e9e', '#9e9e9e', '#80cbc4', '#e8c15a', '#ff9800', '#e53935'][n] || '#9e9e9e';
 // Small home-made heat layer: soft blobs weighted by stars, colored from blue (few) to red (many).
 const HeatLayer = L.Layer.extend({
@@ -713,21 +723,29 @@ function initResearchMap() {
   });
 }
 function leadPopup(l) {
-  return `<b>${esc((l.place || 'Unnamed place').slice(0, 120))}</b><br><span class="stars">${STAR(l.stars)}</span> ${esc(l.type)}${l.date ? ', ' + esc(l.date) : ''}<br><span class="muted">${esc(geoLabel(l))}</span><br><span class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}</span>${l.url && /^https:\/\//.test(l.url) ? `<br><a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}`;
+  return `<b>${esc((l.place || 'Unnamed place').slice(0, 120))}</b><br><span class="stars">${STAR(l.stars)}</span> ${esc(l.type)}${l.date ? ', ' + esc(l.date) : ''}<br><span class="muted">${esc(geoLabel(l))}</span>${fitHTML(l)}<br><span class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}</span>${l.url && /^https:\/\//.test(l.url) ? `<br><a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}`;
 }
 function drawResearchMap(list) {
   if (!rmap) return;
   if (Array.isArray(list)) rmap._list = list; list = rmap._list || [];
   const placed = list.filter(l => l.lat);
-  rlayers.heat.setPoints(placed.map(l => [l.lat, l.lon, (l.stars / 5) * (rough(l) ? .5 : 1) * (l.hurried === 'yes' ? 1.3 : 1)]));
+  rlayers.heat.setPoints(placed.map(l => [l.lat, l.lon, (l.stars / 5) * (rough(l) ? .5 : l.prec === 'field' ? 1.3 : 1) * (l.hurried === 'yes' ? 1.3 : 1)]));
   if ($('rHeat').checked) rlayers.heat.addTo(rmap); else rmap.removeLayer(rlayers.heat);
   rlayers.pins.clearLayers();
   const z = rmap.getZoom(), showRough = $('rRough').checked;
+  if (z >= 9) for (const l of placed.filter(l => l.geo === 'fit' && l.prec !== 'town')) {
+    const c = PREC_COLOR[l.prec];
+    if (l.saidLat && dist([l.lat, l.lon], [l.saidLat, l.saidLon]) > 60) {
+      L.polyline([[l.saidLat, l.saidLon], [l.lat, l.lon]], { color: c, weight: 2, dashArray: '6 6', interactive: false }).addTo(rlayers.pins);
+      L.circleMarker([l.saidLat, l.saidLon], { radius: 5, color: c, weight: 2, fill: true, fillOpacity: 0, bubblingMouseEvents: false }).bindTooltip('Where he said').bindPopup(leadPopup(l)).addTo(rlayers.pins);
+    }
+    L.circle([l.lat, l.lon], { radius: Math.max(80, l.radius || 300), color: c, weight: 2, fillColor: c, fillOpacity: .18, bubblingMouseEvents: false }).bindPopup(leadPopup(l)).addTo(rlayers.pins);
+  }
   if (z >= 8 || !$('rHeat').checked) for (const l of placed) {
     if (rough(l) && !showRough) continue;
     const m = rough(l)
       ? L.circleMarker([l.lat, l.lon], { radius: 7, color: starColor(l.stars), weight: 2, dashArray: '3 3', fill: true, fillOpacity: 0, bubblingMouseEvents: false })
-      : L.circleMarker([l.lat, l.lon], { radius: 4 + l.stars, color: '#111', weight: 1.5, fillColor: starColor(l.stars), fillOpacity: .95, bubblingMouseEvents: false });
+      : L.circleMarker([l.lat, l.lon], { radius: 4 + l.stars, color: l.geo === 'fit' ? PREC_COLOR[l.prec] : '#111', weight: l.geo === 'fit' ? 3 : 1.5, fillColor: starColor(l.stars), fillOpacity: .95, bubblingMouseEvents: false });
     m.bindPopup(leadPopup(l)).addTo(rlayers.pins);
   }
   rlayers.geo.clearLayers();
