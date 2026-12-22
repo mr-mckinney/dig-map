@@ -1,0 +1,3 @@
+<!doctype html><meta charset=utf-8><title>preview</title><body style="margin:0;background:#888;display:flex;gap:10px"><script>
+const q=new URLSearchParams(location.search),W=q.get('w')||400,H=q.get('h')||800;const G=(q.get('gos')||'').split('|');(q.get('looks')||'journal').split(',').forEach((k,i)=>{const p=new URLSearchParams(location.search);p.set('look',k);p.set('n',k+i);if(G[i])p.set('go',G[i]);const f=document.createElement('iframe');f.src='index.html?'+p;f.style.cssText=`width:${W}px;height:${H}px;border:0;background:#fff;flex:none`;if(q.get('hide'))f.setAttribute('aria-hidden','true');document.body.append(f)});
+</script>

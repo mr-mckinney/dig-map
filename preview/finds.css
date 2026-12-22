@@ -1,0 +1,51 @@
+/* Styles for finds.js (Julie's Duet). Colors come from the theme's variables, with today's dark green as backup. */
+.fnd-pin{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#14110a;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.6);position:relative;flex:none}
+.fnd-pin svg{display:block}
+.fnd-pin.trash{width:16px;height:16px;background:#757575;border-width:1px}
+.fnd-pin.photo::after{content:"";position:absolute;right:-3px;top:-3px;width:11px;height:11px;border-radius:50%;background:#fff;border:3px solid #14110a}
+
+/* today's tally */
+.fnd-tally{display:block;width:100%;min-height:40px;padding:6px 14px;border-radius:12px;border:1px solid var(--line,#3a4a3d);background:var(--panel,#1f2e23);color:var(--ink,#f2efe4);font-size:16px;line-height:1.25;font-weight:700;text-align:center}
+.fnd-today{width:100%}
+
+/* full-screen cards */
+.fnd-ov{position:fixed;inset:0;z-index:2500;overflow-y:auto;overscroll-behavior:contain;background:var(--bg,#16211a);color:var(--ink,#f2efe4);display:flex;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.fnd-box{margin:auto;width:100%;max-width:520px}
+.fnd-box h2{margin:0 0 6px;font-size:26px;color:var(--ink,#f2efe4)}
+.fnd-box h3{margin:18px 0 6px;font-size:18px}
+.fnd-ov.nice .fnd-box,.fnd-ov.camp .fnd-box{text-align:center}
+.fnd-ov.nice h2{font-size:42px;line-height:1.1;margin-top:10px}
+.fnd-ov.nice p,.fnd-ov.camp p{font-size:22px;margin:8px 0}
+.fnd-ov.camp h2{font-size:32px;line-height:1.15}
+.fnd-big{width:168px;height:168px;margin:0 auto;border-radius:50%;background:#14110a;border:5px solid var(--brass,#e8c15a);display:grid;place-items:center;animation:fnd-pop .35s ease-out}
+@keyframes fnd-pop{from{transform:scale(.5);opacity:0}70%{transform:scale(1.08)}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.fnd-big{animation:none}}
+.fnd-box .row>*{flex:1;font-size:19px;min-height:54px}
+.fnd-ov.recap .fnd-box{margin-top:0}
+
+/* photo */
+.fnd-add{position:relative;display:flex;align-items:center;justify-content:center;min-height:50px;padding:8px 14px;border-radius:12px;border:1px solid var(--line,#3a4a3d);background:var(--panel,#1f2e23);color:var(--ink,#f2efe4);font-weight:700;cursor:pointer}
+.fnd-add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.fnd-add:focus-within{outline:3px solid var(--brass,#e8c15a);outline-offset:2px}
+#dugExtra{margin-top:12px}.fnd-tip{margin:6px 0 0;text-align:center}
+.fnd-thumb{display:block;max-width:100%;max-height:200px;margin:8px auto;border-radius:12px}
+.fnd-photo{display:block;width:100%;height:190px;padding:0;margin-top:8px;border-radius:12px;overflow:hidden;border:1px solid var(--line,#3a4a3d);background:var(--panel,#1f2e23);color:var(--muted,#b9b5a6)}
+.fnd-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.fnd-photo.wait{height:auto;min-height:56px;padding:8px;font-size:15px}
+.leaflet-popup-content .fnd-photo{height:150px;min-width:200px}.leaflet-popup-content .fnd-photo.wait{height:auto}
+.leaflet-popup-content .fnd-add{margin-top:8px;min-height:44px}
+.fnd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fnd-grid .fnd-photo{height:150px;margin:0}.fnd-grid .fnd-photo.wait{height:auto}
+.fnd-view{position:fixed;inset:0;z-index:2700;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px}
+.fnd-view img{max-width:100%;max-height:calc(100% - 80px);border-radius:8px}.fnd-view button{min-width:160px}
+
+/* recap */
+.fnd-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.fnd-counts>div{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 4px;border-radius:12px;border:1px solid var(--line,#3a4a3d);background:var(--panel,#1f2e23)}
+.fnd-counts b{font-size:24px;line-height:1.2}.fnd-counts span{font-size:14px;line-height:1.2;color:var(--muted,#b9b5a6)}
+.fnd-line{display:flex;gap:10px;align-items:center;margin:8px 0}.fnd-line svg{flex:none}
+.fnd-who{border-bottom:1px solid var(--line,#3a4a3d);padding:4px 0}
+.fnd-who summary{min-height:44px;padding:10px 0;font-weight:400}
+.fnd-who i{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #14110a;margin:0 8px 0 4px;vertical-align:-1px}
+
+/* family heads-up */
+.fnd-news{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;max-width:520px;margin:0 auto;z-index:2600;display:flex;gap:12px;align-items:center;text-align:left;padding:10px 14px;border-radius:16px;border:2px solid var(--brass,#e8c15a);background:var(--panel,#1f2e23);color:var(--ink,#f2efe4);font-size:18px;font-weight:700;line-height:1.25;box-shadow:0 4px 14px rgba(0,0,0,.5)}
