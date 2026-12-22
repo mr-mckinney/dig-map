@@ -260,9 +260,12 @@ function initMap() {
   layers.finds = L.layerGroup().addTo(map);
   layers.notes = L.layerGroup().addTo(map);
   layers.leads = L.layerGroup().addTo(map);
+  layers.past = L.layerGroup().addTo(map);
   layers.me = L.layerGroup().addTo(map);
   map.on('zoomend', () => drawHunt());
   map.on('popupopen', e => {
+    const pb = e.popup.getElement()?.querySelector('[data-delpast]');
+    if (pb) pb.onclick = async () => { const id = pb.dataset.delpast, f = store.data.finds[id]; if (!f || !confirm('Remove this past find for everyone?')) return; await del('finds', id); logEvent('past_find_removed', { cat: f.cat, year: f.year }); map.closePopup(); toast('Past find removed'); };
     const b = e.popup.getElement()?.querySelector('[data-delnote]'); if (!b) return;
     b.onclick = async () => { const id = b.dataset.delnote, n = store.data.notes[id]; if (!n || !confirm('Remove this note for everyone?')) return; await del('notes', id); logEvent('note_removed', { text: n.text }); map.closePopup(); toast('Note removed'); };
   });
@@ -425,6 +428,191 @@ function noteIcon(color) {
     html: `<div class="notepin" style="background:${esc(color)}">✎</div>` });
 }
 
+// ---------- past finds (the family's earlier years of digging) ----------
+// Saved to the family's private database (collection 'finds', with past: true and no place), never to the public repo.
+// Each past find is marked held back or not at entry (about one in three held back), so the blind test can keep the
+// held-back third out of the model and check its guesses against them.
+const THIS_YEAR = new Date().getFullYear();
+function pastFind(lat, lon, o) {
+  return { past: true, place: '', lat: +lat.toFixed(6), lon: +lon.toFixed(6), acc: null, year: o.year || null, cat: o.cat || 'Other',
+    metal: CAT_METAL[o.cat] || '', note: o.note || '', where: o.where || '', foundBy: o.foundBy || '', at: Date.now(),
+    by: me?.id || '', byName: me?.name || '', holdout: Math.random() < 1 / 3, source: o.source };
+}
+function yearOptions(sel) {
+  let h = `<option value="">Not sure</option>`;
+  for (let y = THIS_YEAR; y >= 1970; y--) h += `<option${y === sel ? ' selected' : ''}>${y}</option>`;
+  return h;
+}
+function whoOptions(sel) { return `<option value="">Not sure</option>` + FAMILY.map(f => `<option value="${f.id}"${f.id === sel ? ' selected' : ''}>${esc(f.name)}</option>`).join(''); }
+function pastMenu() {
+  dialog(`<h2>Add past finds</h2>
+    <p>Finds from earlier years help the map learn where camps really were. Only the family sees them.</p>
+    <div class="row"><button id="pfPin" class="brass">Drop pins on the map</button></div>
+    <p class="muted">Tap the map where something was found, then pick the year and what it was.</p>
+    <div class="row"><button id="pfList" class="brass">Paste or upload a list</button></div>
+    <p class="muted">For a list kept in a notebook, spreadsheet or another app.</p>
+    <div class="row"><button id="pfClose">Cancel</button></div>`, () => {
+    $('pfClose').onclick = close; $('pfPin').onclick = () => { close(); pinMode(); }; $('pfList').onclick = pastList;
+  });
+}
+let pinBanner = null, pinLast = { year: null, foundBy: null };
+function pinMode() {
+  if (!map) return;
+  showTab('hunt');
+  endPinMode();
+  pinBanner = document.createElement('div'); pinBanner.className = 'pinbanner';
+  pinBanner.innerHTML = `<span>Tap the map where it was found</span><button id="pinStop" class="small">Done</button>`;
+  $('map').appendChild(pinBanner);
+  L.DomEvent.disableClickPropagation(pinBanner);
+  $('pinStop').onclick = endPinMode;
+  $('map').classList.add('picking');
+  map.once('click', e => pinForm(e.latlng.lat, e.latlng.lng));
+  $('map').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function endPinMode() { pinBanner?.remove(); pinBanner = null; map?.off('click'); $('map')?.classList.remove('picking'); }
+function pinForm(lat, lon) {
+  endPinMode();
+  const tmp = L.circleMarker([lat, lon], { radius: 9, color: '#111', weight: 2, fillColor: '#e8c15a', fillOpacity: 1 }).addTo(layers.finds);
+  let cat = '';
+  dialog(`<h2>What was found here?</h2>
+    <div class="grid2">${CATS.map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <label class="field"><span>Year</span><select id="pfY">${yearOptions(pinLast.year)}</select></label>
+    <label class="field"><span>Who found it</span><select id="pfW">${whoOptions(pinLast.foundBy ?? me?.id)}</select></label>
+    <label class="field"><span>Note (optional)</span><input id="pfN" type="text" placeholder="Eagle button, 8 inches, by the spring"></label>
+    <div class="row"><button id="pfS" class="brass">Save and add another</button><button id="pfS1">Save</button><button id="pfC">Cancel</button></div>`, b => {
+    b.querySelectorAll('[data-c]').forEach(btn => btn.onclick = () => { cat = btn.dataset.c; b.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x === btn)); });
+    const save = async again => {
+      if (!cat) { toast('Tap what it was first'); return; }
+      const year = +$('pfY').value || null, foundBy = $('pfW').value;
+      pinLast = { year, foundBy };
+      const f = pastFind(lat, lon, { year, cat, note: $('pfN').value.trim(), foundBy, source: 'past pin' });
+      await put('finds', uid(), f); logEvent('past_find', { cat, year, lat: f.lat, lon: f.lon });
+      tmp.remove(); close(); toast(cat + (year ? ' from ' + year : '') + ' saved');
+      if (again) pinMode();
+    };
+    $('pfS').onclick = () => save(true); $('pfS1').onclick = () => save(false);
+    $('pfC').onclick = () => { tmp.remove(); close(); };
+  });
+}
+
+// List import: one find per line, or a CSV with a header row. Place names are looked up on OpenStreetMap.
+const COORD_RE = /(-?\d{1,2}\.\d{3,})\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})/;
+const YEAR_RE = /\b(19[5-9]\d|20[0-4]\d)\b/;
+function splitRow(line) {
+  const sep = line.includes('\t') ? '\t' : ',';
+  const out = []; let cur = '', q = false;
+  for (const ch of line) {
+    if (ch === '"') q = !q;
+    else if (ch === sep && !q) { out.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur.trim()); return out;
+}
+function parsePastList(text) {
+  const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return [];
+  const head = splitRow(lines[0]).map(h => h.toLowerCase());
+  const col = names => head.findIndex(h => names.some(n => h === n || h.startsWith(n)));
+  const hc = { lat: col(['lat']), lon: col(['lon', 'lng', 'long']), year: col(['year', 'date', 'when']), where: col(['place', 'location', 'where', 'site', 'address']), what: col(['what', 'item', 'find', 'type', 'object', 'category']), note: col(['note', 'comment', 'description']), gps: col(['gps', 'coord']) };
+  const hasHeader = Object.values(hc).filter(i => i >= 0).length >= 2 && !COORD_RE.test(lines[0]);
+  const rows = [];
+  for (const line of hasHeader ? lines.slice(1) : lines) {
+    const r = { line, lat: null, lon: null, year: null, where: '', what: '', note: '' };
+    if (hasHeader) {
+      const c = splitRow(line), g = i => (i >= 0 ? c[i] || '' : '');
+      const p = hc.lat >= 0 && hc.lon >= 0 ? { lat: parseFloat(g(hc.lat)), lon: parseFloat(g(hc.lon)) } : parseCoords(g(hc.gps));
+      if (p && isFinite(p.lat) && isFinite(p.lon)) { r.lat = p.lat; r.lon = p.lon > 0 ? -p.lon : p.lon; }
+      r.year = +(g(hc.year).match(YEAR_RE) || [])[1] || null;
+      r.where = g(hc.where); r.what = g(hc.what); r.note = g(hc.note);
+    } else {
+      let rest = line;
+      const m = rest.match(COORD_RE);
+      if (m) { r.lat = +m[1]; r.lon = +m[2] > 0 ? -m[2] : +m[2]; rest = rest.replace(m[0], ' '); }
+      else if (/[°]/.test(rest)) {
+        const dm = rest.match(/\d[^A-Za-z]*?[NS]?[^A-Za-z]*?\d[^A-Za-z]*?[EW]?(?=\s|,|$)/);
+        const p = parseCoords(dm ? dm[0] : '');
+        if (p) { r.lat = p.lat; r.lon = p.lon; rest = rest.replace(dm[0], ' '); }
+      }
+      const y = rest.match(YEAR_RE); if (y) { r.year = +y[1]; rest = rest.replace(y[0], ' '); }
+      const parts = splitRow(rest.replace(/\s{2,}/g, ' ')).filter(s => s && !/^[-–—:;.]+$/.test(s));
+      if (r.lat == null) {
+        r.where = parts.shift() || '';
+        if (parts.length && /^(TN|KY|VA|WV|GA|AL|MS|NC|Tenn\.?|Tennessee|Kentucky|Virginia|West Virginia|Georgia|Alabama|Mississippi|North Carolina)$/i.test(parts[0])) r.where += ', ' + parts.shift();
+      }
+      r.what = parts.join(', ');
+    }
+    r.cat = catFromName(r.what + ' ' + r.note);
+    if (r.lat != null && (Math.abs(r.lat) > 90 || Math.abs(r.lon) > 180)) { r.lat = r.lon = null; }
+    rows.push(r);
+  }
+  return rows;
+}
+const geoCache = {};
+async function lookupPlace(q) {
+  if (geoCache[q] !== undefined) return geoCache[q];
+  try {
+    const u = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=' + encodeURIComponent(q);
+    const j = await (await fetch(u, { headers: { 'Accept-Language': 'en' } })).json();
+    geoCache[q] = j[0] ? { lat: +j[0].lat, lon: +j[0].lon, name: j[0].display_name } : null;
+  } catch { geoCache[q] = null; }
+  return geoCache[q];
+}
+function pastList() {
+  dialog(`<h2>Paste or upload a list</h2>
+    <p>One find per line: where it was (GPS or a place name), the year, and what it was. For example:</p>
+    <pre class="ex">36.5219, -87.3594, 2009, eagle button
+Dover, TN, 2014, three minie balls
+Cumberland Furnace, 1998, US plate</pre>
+    <p class="muted">A spreadsheet works too: save it as CSV, or copy the columns and paste them here. For a notebook page, type the lines in, or send a photo to Mac.</p>
+    <label class="field"><textarea id="plT" rows="7" placeholder="Paste your list here"></textarea></label>
+    <label class="field"><span>Or pick a file (CSV or text)</span><input id="plF" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
+    <label class="field"><span>Who found these</span><select id="plW">${whoOptions(me?.id)}</select></label>
+    <div class="row"><button id="plGo" class="brass">Check the list</button><button id="plC">Cancel</button></div>`, () => {
+    $('plC').onclick = close;
+    $('plF').onchange = async e => { const f = e.target.files[0]; if (f) $('plT').value = await f.text(); };
+    $('plGo').onclick = () => pastPreview($('plT').value, $('plW').value);
+  });
+}
+async function pastPreview(text, foundBy) {
+  const rows = parsePastList(text);
+  if (!rows.length) { toast('Paste a list first'); return; }
+  if (rows.length > 500) { toast('That is a lot. Please paste 500 lines or fewer at a time.'); return; }
+  dialog(`<h2>Checking ${rows.length} line${rows.length === 1 ? '' : 's'}</h2><p id="plP">Looking up places…</p>`);
+  const need = rows.filter(r => r.lat == null && r.where);
+  for (let i = 0; i < need.length; i++) {
+    const r = need[i];
+    if ($('plP')) $('plP').textContent = `Looking up places: ${i + 1} of ${need.length}`;
+    const cached = geoCache[r.where] !== undefined;
+    const g = await lookupPlace(r.where);
+    if (g) { r.lat = g.lat; r.lon = g.lon; r.matched = g.name; r.rough = true; }
+    if (!cached && i < need.length - 1) await new Promise(res => setTimeout(res, 1100)); // OpenStreetMap asks for one lookup a second
+  }
+  const good = rows.filter(r => r.lat != null);
+  const row = (r, i) => `<tr><td><input type="checkbox" data-i="${i}"${r.lat != null ? ' checked' : ' disabled'}></td>
+    <td>${r.lat != null ? (r.rough ? `${esc(r.where)}<br><span class="muted">found as ${esc((r.matched || '').split(',').slice(0, 3).join(','))}; rough spot</span>` : `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}`) : `<span class="warn">Couldn't place: ${esc(r.where || r.line)}</span>`}</td>
+    <td>${r.year || '?'}</td><td>${esc(r.cat)}${r.what && r.what.toLowerCase() !== r.cat.toLowerCase() ? '<br><span class="muted">' + esc(r.what) + '</span>' : ''}</td></tr>`;
+  dialog(`<h2>Look these over</h2>
+    <p>${good.length} of ${rows.length} placed on the map. Untick any that look wrong.${rows.length - good.length ? ' Lines that couldn\'t be placed can be added with GPS or a fuller place name, like "Yellow Creek, Dickson County, TN".' : ''}</p>
+    <div class="tablewrap"><table class="plt"><tr><th></th><th>Where</th><th>Year</th><th>What</th></tr>${rows.map(row).join('')}</table></div>
+    <div class="row"><button id="plSave" class="brass">Save the ticked finds</button><button id="plBack">Back</button></div>`, b => {
+    $('plBack').onclick = () => { pastList(); $('plT').value = text; };
+    $('plSave').onclick = async () => {
+      const pick = [...b.querySelectorAll('input[data-i]:checked')].map(x => rows[+x.dataset.i]);
+      if (!pick.length) { toast('Nothing ticked'); return; }
+      for (const r of pick) {
+        const f = pastFind(r.lat, r.lon, { year: r.year, cat: r.cat, note: [r.what, r.note].filter(Boolean).join('; '), where: r.where, foundBy, source: r.rough ? 'past list, place name' : 'past list, GPS' });
+        if (r.rough) f.rough = true;
+        await put('finds', uid(), f);
+      }
+      logEvent('past_import', { count: pick.length, placedByName: pick.filter(r => r.rough).length });
+      close(); toast(pick.length + ' past find' + (pick.length === 1 ? '' : 's') + ' saved');
+      $('showPast').checked = true; drawHunt();
+      const pts = pick.map(r => [r.lat, r.lon]); if (pts.length) map.fitBounds(pts, { maxZoom: 15, padding: [30, 30] });
+    };
+  });
+}
+function pastIcon() { return L.divIcon({ className: '', iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -8], html: '<div class="pastpin"></div>' }); }
+
 // ---------- Organic Maps upload ----------
 function catFromName(n) {
   const s = (n || '').toLowerCase();
@@ -487,7 +675,7 @@ function drawHunt() {
   if (!map) return;
   placeOptions();
   const place = currentPlace();
-  layers.tracks.clearLayers(); layers.finds.clearLayers(); layers.notes.clearLayers(); layers.gaps.clearLayers(); layers.leads.clearLayers();
+  layers.tracks.clearLayers(); layers.finds.clearLayers(); layers.past.clearLayers(); layers.notes.clearLayers(); layers.gaps.clearLayers(); layers.leads.clearLayers();
   const z = map.getZoom();
   const tracks = placeTracks(place).filter(t => !hidden.has(t.day + '|' + t.by));
   for (const t of tracks) {
@@ -502,6 +690,10 @@ function drawHunt() {
     const col = f.cat === 'Trash' ? '#9e9e9e' : f.cat === 'Big iron' ? '#8d6e63' : '#ffffff';
     L.circleMarker([f.lat, f.lon], { radius: 7, color: '#111', weight: 2, fillColor: col, fillOpacity: 1 }).addTo(layers.finds)
       .bindPopup(`<b>${esc(f.cat)}</b><br>${esc(f.byName)}, ${esc(new Date(f.at).toLocaleString())}${f.metal ? '<br>Metal: ' + esc(f.metal) : ''}${f.depth ? '<br>Depth: ' + esc(f.depth) + ' in' : ''}${f.note ? '<br>' + esc(f.note) : ''}`);
+  }
+  if ($('showPast').checked) for (const [id, f] of Object.entries(store.data.finds).filter(([, f]) => f.past)) {
+    L.marker([f.lat, f.lon], { icon: pastIcon() }).addTo(layers.past)
+      .bindPopup(`<b>Past find: ${esc(f.cat)}</b>${f.year ? ', ' + esc(f.year) : ''}${f.foundBy ? '<br>Found by ' + esc(profile(f.foundBy)?.name || f.foundBy) : ''}${f.where ? '<br>' + esc(f.where) + (f.rough ? ' (rough spot from the place name)' : '') : ''}${f.note ? '<br>' + esc(f.note) : ''}<br><button class="small" data-delpast="${esc(id)}" style="margin-top:6px">Remove this past find</button>`);
   }
   const notes = Object.entries(store.data.notes).filter(([, n]) => n.place === place && !hidden.has(dayOf(n.at) + '|' + n.by));
   for (const [id, n] of notes) {
@@ -884,7 +1076,8 @@ function showTab(t) {
   $('pastNear').onclick = pastNear;
   $('upload').onclick = () => $('file').click();
   $('file').onchange = e => { const f = e.target.files[0]; if (f) upload(f); e.target.value = ''; };
-  $('showGaps').onchange = drawHunt; $('showLeads').onchange = drawHunt;
+  $('showGaps').onchange = drawHunt; $('showLeads').onchange = drawHunt; $('showPast').onchange = drawHunt;
+  $('pastFinds').onclick = pastMenu;
   $('saveArea').onclick = saveArea;
   ['q', 'fState', 'fType', 'fStars', 'fStatus', 'radius'].forEach(id => $(id).addEventListener('input', drawLeads));
   $('near').onclick = () => { if (!here) { toast('Waiting for GPS.'); return; } geoFilter = { kind: 'near', lat: here.lat, lon: here.lon }; drawLeads(); const mi = +$('radius').value; if (mi) rmap.fitBounds(L.latLng(here.lat, here.lon).toBounds(mi * 2 * 1609.34)); else rmap.setView([here.lat, here.lon], 8); };

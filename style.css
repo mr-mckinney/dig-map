@@ -56,3 +56,12 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:4px 6px;b
 a.btnlink,.lead a.btnlink,.leaflet-container a.btnlink,.leaflet-popup-content a.btnlink{color:#1b1608 !important;background:#e8c15a !important;display:inline-block;font-weight:700;text-decoration:none;border-radius:10px}
 .copyrow{display:inline-block;margin-top:6px}.copybtn{margin-left:6px;padding:6px 10px;min-height:0}
 .trust{font-size:13px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:4px}.trust.strong{background:#2e7d32;color:#fff}.trust.verify{background:#5d4037;color:#ffe0b2}
+
+.pastpin{width:14px;height:14px;transform:rotate(45deg);background:#b39ddb;border:2px solid #111;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.pinbanner{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:1000;background:#e8c15a;color:#1b1608;font-weight:700;padding:8px 12px;border-radius:10px;display:flex;gap:10px;align-items:center;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+#map.picking{cursor:crosshair}
+.grid2 button.on{outline:3px solid #e8c15a;background:#3b4a2f}
+pre.ex{background:rgba(255,255,255,.06);padding:8px;border-radius:8px;white-space:pre-wrap;font-size:14px}
+.tablewrap{max-height:50vh;overflow:auto}
+table.plt{width:100%;border-collapse:collapse;font-size:14px}
+table.plt td,table.plt th{border-bottom:1px solid rgba(255,255,255,.12);padding:6px 4px;text-align:left;vertical-align:top}

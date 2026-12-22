@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <header>
@@ -47,11 +47,15 @@
     <button id="upload" class="big">Upload Organic Maps</button>
     <button id="pastNear" class="big">Past hunts near me</button>
   </div>
-  <div class="bigrow"><button id="omHelp" class="big">Organic Maps help (free app)</button></div>
+  <div class="bigrow">
+    <button id="pastFinds" class="big">Add past finds</button>
+    <button id="omHelp" class="big">Organic Maps help (free app)</button>
+  </div>
   <input id="file" type="file" accept=".gpx,.kmz,.kml,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kmz,application/octet-stream" hidden>
   <div class="layers">
     <label><input type="checkbox" id="showGaps" checked> Show where nobody has been</label>
     <label><input type="checkbox" id="showLeads" checked> Show leads</label>
+    <label><input type="checkbox" id="showPast" checked> Show past finds</label>
     <button id="saveArea" class="small">Save this area for no signal</button>
   </div>
   <div id="legend" class="legend"></div>
@@ -122,10 +126,10 @@
 
 <div id="dlg" class="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><div id="dlgBody"></div></div></div>
 
-<script src="config.js?v=21"></script>
+<script src="config.js?v=22"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
-<script type="module" src="app.js?v=21"></script>
+<script type="module" src="app.js?v=22"></script>
 </body>
 </html>
