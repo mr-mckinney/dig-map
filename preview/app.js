@@ -994,8 +994,8 @@ function leadPanelHTML(l) {
   const spot = l.lat ? `${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}` : '', copy = l.addr || spot;
   const link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
   const top = `<div class="lp"><span class="stars" title="${l.stars} of 5">${STAR(l.stars)}</span> ${TRUST(l.stars, l)}</div>
-    <div class="lp"><b>${esc(KIND[l.type] || l.type)}</b>, ${esc(niceDate(l.date))}${l.hurried === 'yes' ? '. Left in a hurry' : ''}<br><span class="muted">${esc(leadCounty(l))}${d != null ? `, ${miles(d)} from you in a straight line` : ''}</span></div>
-    ${l.protected ? '<div class="lp-flag">Check the land rules before you dig. See More.</div>' : ''}${l.underwater ? '<div class="lp-flag">Water may cover this spot. See More.</div>' : ''}
+    <div class="lp"><b>${esc(KIND[l.type] || l.type)}</b>, ${esc(niceDate(l.date))}${l.hurried === 'yes' ? '. Left in a hurry' : ''}<br><span class="muted">${esc(leadCounty(l))}${d != null ? `, ${miles(d)} from you` : ''}</span></div>
+    ${l.protected ? '<div class="lp-flag">Check the land rules first. See More.</div>' : ''}${l.underwater ? '<div class="lp-flag">Water may be on this spot. See More.</div>' : ''}
     ${l.lat ? `<div class="lp-btns"><a class="btnlink" href="https://www.google.com/maps/dir/?api=1&destination=${l.lat.toFixed(5)},${l.lon.toFixed(5)}" target="_blank" rel="noopener">Navigate here</a><button data-copy="${esc(copy)}">${l.addr ? 'Copy address' : 'Copy GPS spot'}</button></div>
     <div class="lp muted">${l.addr ? `Nearest address: ${esc(l.addr)}${l.addrM != null ? `, about ${yards(l.addrM)} from the spot` : ''}` : l.geo === 'fit' ? esc(precText(l)) : esc(geoLabel(l))}</div>` : '<p class="muted">No map spot yet. The source doesn\'t say enough to place it.</p>'}`;
   const more = `<label class="field"><span>Where this one stands</span><select id="lpStatus">${STATUS.map(s => `<option value="${s}"${st === s ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select></label>
