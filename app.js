@@ -51,6 +51,7 @@ async function initStore() {
           snap.docChanges().forEach(ch => {
             if (ch.type === 'removed') delete store.data[col][ch.doc.id];
             else store.data[col][ch.doc.id] = ch.doc.data();
+            emit('data', { col, id: ch.doc.id, type: ch.type, doc: store.data[col][ch.doc.id], fromServer: !ch.doc.metadata.hasPendingWrites, initial: !store.ready });
           });
           changed();
         }, err => syncError(err));
@@ -77,6 +78,16 @@ function mergeOldPeople() {
   if (me && !FAMILY.some(f => f.id === me.id)) { const fam = FAMILY.find(f => f.name.toLowerCase() === (me.name || '').toLowerCase()); if (fam) { me = { ...me, id: fam.id, name: fam.name }; LS.set('me', me); } }
 }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+// ---------- hooks for finds.js (Julie's Duet builds the real-find features there) ----------
+// Events (window 'digmap:<name>', detail as shown): data {col,id,type,doc,fromServer,initial}; dug-dialog {body};
+// find-saved {id,find}; hunt-drawn {map,place,layer}; hunt-ended {place}. finds.js may set window.DigMapHooks.findIcon(f, color)
+// to return an L.Icon for a find marker, and window.DigMapHooks.beforeSaveFind(f) to add fields (e.g. photoId) before a save.
+function emit(name, detail) { try { window.dispatchEvent(new CustomEvent('digmap:' + name, { detail })); } catch (e) { console.warn(e); } }
+window.DigMap = { get store() { return store; }, get map() { return map; }, get here() { return here; }, get me() { return me; },
+  put: (...a) => put(...a), del: (...a) => del(...a), dialog: (...a) => dialog(...a), close: () => close(), toast: m => toast(m),
+  uid: () => uid(), logEvent: (...a) => logEvent(...a), profile: id => profile(id), dist: (a, b) => dist(a, b), dayOf: t => dayOf(t),
+  currentPlace: () => currentPlace(), CATS, FAMILY, esc };
+window.DigMapHooks = window.DigMapHooks || {};
 // Every action is logged with who and when, so the daily check can learn from it.
 function logEvent(type, detail) {
   const id = Date.now() + '-' + Math.random().toString(36).slice(2, 6);
@@ -388,12 +399,14 @@ function dug() {
       <label class="field"><span>Metal</span><select id="dm"><option value="">Not sure</option>${METALS.map(m => `<option>${m}</option>`).join('')}</select></label>
       <label class="field"><span>Depth in inches</span><input id="dd" type="number" inputmode="numeric"></label>
       <label class="field"><span>Note</span><input id="dn" type="text"></label>
-    </details><div class="row"><button id="dc">Cancel</button></div>`, b => {
-    $('dc').onclick = close;
+    </details><div id="dugExtra"></div><div class="row"><button id="dc">Cancel</button></div>`, b => {
+    $('dc').onclick = close; emit('dug-dialog', { body: b });
     b.querySelectorAll('[data-c]').forEach(btn => btn.onclick = async () => {
       const cat = btn.dataset.c;
       const f = { place, cat, metal: $('dm').value || CAT_METAL[cat] || '', depth: +$('dd').value || null, note: $('dn').value.trim(), lat: pos.lat, lon: pos.lon, acc: pos.acc, at: Date.now(), by: me?.id || '', byName: me?.name || '', source: 'app' };
-      await put('finds', uid(), f); logEvent('dug', { cat, metal: f.metal, lat: f.lat, lon: f.lon }); close(); toast(cat + ' saved');
+      try { await window.DigMapHooks.beforeSaveFind?.(f); } catch (e) { console.warn(e); }
+      const id = uid(); await put('finds', id, f); logEvent('dug', { cat, metal: f.metal, lat: f.lat, lon: f.lon }); close();
+      if (window.DigMapHooks.findSaved) emit('find-saved', { id, find: f }); else { toast(cat + ' saved'); emit('find-saved', { id, find: f }); }
     });
   });
 }
@@ -696,7 +709,8 @@ function drawHunt() {
   const finds = Object.values(store.data.finds).filter(f => f.place === place && !hidden.has(dayOf(f.at) + '|' + f.by));
   for (const f of finds) {
     const col = f.cat === 'Trash' ? '#9e9e9e' : f.cat === 'Big iron' ? '#8d6e63' : '#ffffff';
-    L.circleMarker([f.lat, f.lon], { radius: 7, color: '#111', weight: 2, fillColor: col, fillOpacity: 1 }).addTo(layers.finds)
+    const icon = window.DigMapHooks.findIcon?.(f, profile(f.by)?.color || '#ffffff');
+    (icon ? L.marker([f.lat, f.lon], { icon }) : L.circleMarker([f.lat, f.lon], { radius: 7, color: '#111', weight: 2, fillColor: col, fillOpacity: 1 })).addTo(layers.finds)
       .bindPopup(`<b>${esc(f.cat)}</b><br>${esc(f.byName)}, ${esc(new Date(f.at).toLocaleString())}${f.metal ? '<br>Metal: ' + esc(f.metal) : ''}${f.depth ? '<br>Depth: ' + esc(f.depth) + ' in' : ''}${f.note ? '<br>' + esc(f.note) : ''}`);
   }
   if ($('showPast').checked) for (const [id, f] of Object.entries(store.data.finds).filter(([, f]) => f.past)) {
@@ -715,6 +729,7 @@ function drawHunt() {
   const people = {}; tracks.forEach(t => people[t.byName] = t.color);
   $('legend').innerHTML = Object.entries(people).map(([n, c]) => `<span><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('') + (tracks.length ? '<span><i style="background:#d95d39;opacity:.6"></i>Nobody has been here</span>' : '');
   drawPlaceBox(place);
+  emit('hunt-drawn', { map, place, layer: layers.finds });
 }
 function drawPlaceBox(place) {
   const p = store.data.places[place];
@@ -1080,7 +1095,7 @@ function showTab(t) {
   $('dug').onclick = dug;
   $('dropNote').onclick = dropNote;
   $('startHunt').onclick = () => checklist('Start a hunt', START_STEPS, () => { logEvent('hunt_start'); toast('Happy hunting'); });
-  $('endHunt').onclick = () => checklist('End the hunt', END_STEPS, () => { logEvent('hunt_end'); groundReport(); });
+  $('endHunt').onclick = () => checklist('End the hunt', END_STEPS, () => { logEvent('hunt_end'); emit('hunt-ended', { place: currentPlace() }); groundReport(); });
   $('pastNear').onclick = pastNear;
   $('upload').onclick = () => $('file').click();
   $('file').onchange = e => { const f = e.target.files[0]; if (f) upload(f); e.target.value = ''; };
