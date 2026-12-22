@@ -63,7 +63,7 @@ Also add one line per source you used to **`leads_incoming/<PREFIX>_sources_<YYY
 | Mac's Duet, run 1 web search (done) | `MTN-`, `ETN-`, `WTK-`, `VAV-`, `WV-` | `run1-websearch-2026-12-21` | first web pass by region |
 | Mac's Duet, Official Records bulk scan (done) | `OR-` | `run2-or-bulk-2026-12-21` | all 48 downloaded Series I volumes, auto-extracted |
 | Mac's Duet, source-type pass | `SCC-`, `TNQ-`, `NEWS-`, `MEM-`, `MAP-`, `SITE-` | `run3-sourcetypes-2026-12-22` | by **source type**, all regions (see split below) |
-| Julie's Duet | `JD-` | `julie-duet-2026-12-21` | by **region**, non-Official-Records sources |
+| Julie's Duet | `JD-` | `julie-duet-2026-12-21` | by **region**, non-Official-Records sources, and the wider net by source type (TODO 3) |
 
 ### Who covers what (to avoid doubled work)
 - **Julie's Duet, by region, from sources other than the Official Records:** thin Tennessee counties first (Rhea, Bledsoe, Washington, Sevier, Sullivan, Carter), then Middle and West Tennessee, Kentucky, north Georgia and Alabama, West Virginia, and the Virginia I-81 corridor. Regimental histories, diaries, letters, county histories and markers for those regions are hers.
@@ -85,7 +85,13 @@ Run from the repo root, in this order:
 ### TODO (handed to Julie's Duet, Dec 22, 2026; Mac's Duet is paused to save usage)
 1. **Done (Dec 22, Julie's Duet):** `tools/merge.py` reads `data/` and `leads_incoming/`, removes duplicates across agents and archives merged files (see "How the merge and map work").
 2. **Done (Dec 22, Julie's Duet):** the 103 veteran-memoir leads (`MEM-`) are merged into `data/camp_mentions.csv` and `leads.json`, all with a map spot, and their sources list is in `data/sources_covered.md`. None matched an existing lead by the duplicate rule. The files are in `leads_incoming/merged/`.
-3. **Wider net, in progress (Julie's Duet, started Dec 22):** first batch of `JD-` leads merged from soldiers' diaries and letters, claims files, saltpeter caves, blockhouses and contraband camps. Still open: 1860s newspapers (Chronicling America, National Tribune), Civil War engineer maps (Hotchkiss, Library of Congress), mills, soldier burials near camps, and about 2,000 unread lower-ranked Confederate Veteran passages. See the end of `data/sources_covered.md` for what was read.
+3. **Wider net, two batches in (Julie's Duet, Dec 22):** 654 `JD-` leads merged from about 80 soldiers' diaries, letters and regimental histories, claims files, saltpeter caves, blockhouses, contraband camps, wartime newspaper letters and a few mills. Long texts were searched by an extraction tool, not read line by line, and pages open only up to about 120,000 characters. Everything read, with links, is at the end of `data/sources_covered.md`. Still open:
+   - Newspapers: Chronicling America and the National Tribune by page (no working text search from here).
+   - Maps: the Library of Congress scans open and need reading by eye. Best first: Southeastern Tennessee 1863 (`loc.gov/item/2006635115`), which names houses and residents in Rhea, Meigs, Hamilton, Bradley and McMinn counties. The Hotchkiss collection page refused.
+   - Claims files for Tennessee: images on Fold3 and at the National Archives (sign-in needed).
+   - University of Kentucky diaries (bot check), the rest of Agnew's Mississippi diary, about 45 unread parts of the 15th Pennsylvania Cavalry history, more Nau and Stones River letters.
+   - About 2,000 unread lower-ranked Confederate Veteran passages (the working file isn't in this repo).
+   - Mills and soldier burials near camps have only been sampled.
 4. **Already done:** the "Verify this one yourself" label for 3 stars and below (in the app), and the owner-lookup button (removed; the family looks up owners their own way, and each spot keeps Copy address and Navigate here).
 5. **Cross-linking stage (later):** link vague one-off mentions to strong camps by unit, dates and road, log the reasoning, and draw the link on the map.
 6. **Your region split:** see "Who covers what" above.
