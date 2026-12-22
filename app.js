@@ -176,8 +176,9 @@ function dragSheet(el) {
     const dy = e.type === 'pointercancel' ? 0 : e.clientY - y0, fast = Math.abs(dy) > 40 && Date.now() - t0 < 300;
     if (el.id === 'leadPanel') {
       el.style.height = ''; const half = el.classList.contains('half');
-      if (Math.abs(dy) < 6) { if (e.type !== 'pointercancel') el.classList.toggle('half'); } // a plain tap on the top switches the size
-      else if (dy < -40) el.classList.remove('half');
+      const full = () => { el.classList.remove('half'); if ($('lpDetails')?.hidden) $('lpMore').click(); }; // pulled up: show the rest too
+      if (Math.abs(dy) < 6) { if (e.type !== 'pointercancel') { if (half) full(); else el.classList.add('half'); } } // a plain tap on the top switches the size
+      else if (dy < -40) full();
       else if (dy > 40) { if (half || dy > window.innerHeight * .5) closeSheet('leadPanel'); else el.classList.add('half'); }
     } else if (dy > 110 || (fast && dy > 0)) closeSheet(el.id);
   };
