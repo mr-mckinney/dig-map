@@ -5,7 +5,7 @@
 # geo/ and fieldfit/ are working folders that aren't kept in the repo, so any spot, narrowed fit or
 # address that the current leads.json already has is carried forward for that lead id unless a working
 # file gives a newer one. That way a rebuild never drops placements made on another computer.
-import csv, glob, json, os
+import csv, glob, json, os, re
 base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out_p = os.path.join(base, 'leads.json')
 GEO_KEYS = ('lat', 'lon', 'geo', 'geoAt', 'geoNote')
@@ -20,13 +20,24 @@ geo = {}
 gp = os.path.join(base, 'geo', 'lead_places.csv')
 if os.path.exists(gp):
     geo = {r['id']: r for r in csv.DictReader(open(gp))}
+def or_note(n):
+    """Official Records rows: a short line for the app on where the date comes from (written by clean_or.py)."""
+    m = re.search(r'dated line above: (\S*); date: ([^|;]*)', n)
+    if not m: return ''
+    if 'read on the page' in m[2]:
+        t = n.split('; ', 2)[2].split('; dated line above')[0].rstrip('.')
+        return t[:1].upper() + t[1:] + '.'
+    if 'left blank' in m[2]: return f'Date unknown: the passage gives no full date. The last date printed above it is {m[1]}, usually when the report was written.'
+    if m[2].startswith('date of the dispatch'): return 'The date is when the dispatch was written.'
+    if m[2].startswith('the passage gives the date'): return ''
+    return 'About the date: ' + m[2].strip() + '.'
 for r in csv.DictReader(open(os.path.join(base, 'data', 'camp_mentions.csv'))):
     def f(k): return (r.get(k) or '').strip()
     lat, lon = f('lat'), f('lon')
     out.append({'id': f('id'), 'state': f('state'), 'county': f('county'), 'type': f('lead_type'), 'place': f('place_clue'),
-                'date': f('date_start'), 'stars': int(f('stars') or 2), 'hurried': f('hurried_exit'), 'quote': f('quote')[:400],
+                'date': f('date_start'), 'stars': int(f('stars') or 2), 'hurried': f('hurried_exit'), 'quote': f('quote')[:700],
                 'title': f('source_title'), 'page': f('source_volume_page'), 'url': f('source_url'),
-                'notes': f('notes')[:300] if f('source_type') != 'official_records' else '',
+                'notes': f('notes')[:300] if f('source_type') != 'official_records' else or_note(f('notes'))[:400],
                 'lat': float(lat) if lat else None, 'lon': float(lon) if lon else None,
                 'checked': ('checked:' in f('notes').lower()) or (not (f('id').startswith('OR-') or 'auto-extracted' in f('notes').lower()) and 'snippet only' not in f('notes').lower())})
     g = geo.get(f('id')); p = prev.get(f('id'))

@@ -26,7 +26,8 @@ cols = [h for h in hdr if h != 'stars']   # the columns an incoming file must ha
 def key(r):
     p = re.sub(r'[^a-z0-9 ]', '', r['place_clue'].lower())
     return (r['state'].lower(), r['county'].lower(), ' '.join(p.split()[:4]), r['date_start'][:7])
-SPECIFIC = re.compile(r"(?:'s|’s)\s+(?:farm|house|mill|mills|place|plantation|ford|ferry|spring|springs|cross|tavern|church|store|bridge|landing|shop|gap)|\b(?:Mr|Mrs|Dr|Widow|Squire)\.?\s+[A-Z]|\b(?:farm|mill|mills|ford|ferry|spring|springs|church|cross[- ]?roads|crossroads|tavern|plantation|landing|bridge|gap|cave|furnace|blockhouse|depot|station|shoals)\b", re.I)
+# "Spring Hill" and "Spring Place" are towns, not springs.
+SPECIFIC = re.compile(r"(?:'s|’s)\s+(?:farm|house|mill|mills|place|plantation|ford|ferry|spring|springs|cross|tavern|church|store|bridge|landing|shop|gap)|\b(?:Mr|Mrs|Dr|Widow|Squire)\.?\s+[A-Z]|\b(?:farm|mill|mills|ford|ferry|spring(?! Hill\b| Place\b)|springs|church|cross[- ]?roads|crossroads|tavern|plantation|landing|bridge|gap|cave|furnace|blockhouse|depot|station|shoals)\b", re.I)
 def is_auto(r): return r['id'].startswith('OR-') or 'auto-extracted' in r['notes'].lower()
 def is_checked(r):
     # checked = a Claude agent read the source and tied it to a place. Auto-extracted rows need an explicit 'checked:' note.
