@@ -387,8 +387,8 @@ function firstRun(force) {
       ${FIRST_STEPS.slice(0, 4).map((t, i) => `<label class="step"><input type="checkbox" class="must"><span>${t}</span></label>`).join('')}
       <p><a href="https://play.google.com/store/apps/details?id=app.organicmaps" target="_blank" rel="noopener" style="color:var(--brass)">Open Organic Maps in the Play Store</a></p>`,
     () => { showTab('hunt'); return `<h2>The Hunting tab</h2>
-      <p><b>The map</b> fills the screen. The blue dot is you. Each person's path shows in their color, and red shading means nobody has been there yet.</p>
-      <p><b>Dug it</b>, the big button at the bottom: tap it when you dig something and pick what it was.</p>
+      <p><b>The map</b> fills the screen. The blue dot is you. Each person's path shows in their color, and orange shading marks gaps in the ground you walked that nobody's swing covered.</p>
+      <p><b>Dug it</b>, the big button at the bottom: tap it when you dig something and pick what it was. On a real find you'll get a Nice find screen, where you can add a photo. Today's finds add up in a strip at the top.</p>
       <p><b>Note</b>, to its left: leaves a note pinned to the spot you're standing on, like "weird signal here" or "neighbor's dog, stay clear". Everyone sees it on the map, now and on later trips.</p>
       <p><b>More</b>, to its right, holds everything else:</p>
       <p>&bull; Pick the place you're hunting. Its name shows at the top of the screen, and you can tap it there to change it.<br>
@@ -401,8 +401,8 @@ function firstRun(force) {
       <p><b>The map</b> shows hotspots: the redder, the more and better leads. Pinch to zoom in and the single leads appear as dots. Tap a dot to read about it. Tap a red spot to list the leads around it.</p>
       <p>When you tap a lead, a panel slides up with <b>Navigate here</b>. Tap <b>More about this lead</b> for the old letter or report it came from, and to mark it asked, hunted or skip. Pull the panel down to put it away.</p>
       <p><b>Near me</b> shows the closest leads. <b>List</b> shows them as a list. <b>Filters</b> narrows them by state, stars or a word.</p>
-      <p><b>Stars</b> show how sure we are of the spot: 5 stars is a named farm or mill, 1 or 2 stars is a long shot.</p>`; },
-    () => `<h2>Pick how it looks</h2><p>Tap each one to try it. You can change it later under <b>Help</b>.</p><div data-looks></div>
+      <p><b>Stars</b> show how sure we are of the spot: 5 stars is a named farm or mill, 1 or 2 stars is a long shot. 3 stars or fewer is marked Verify this one yourself.</p>`; },
+    () => `<h2>Pick how it looks</h2><p>Tap each one to try it. You can change it later under <b>Help</b> or <b>More</b>.</p><div data-looks></div>
       <p class="muted">Daylight is the easiest to read in bright sun.</p>`,
     () => { showTab('hunt'); return `<h2>Last step: put Dig Map on your home screen</h2>
       <label class="step"><input type="checkbox" class="must"><span>${FIRST_STEPS[4]}</span></label>
