@@ -1,11 +1,26 @@
-import csv, json, os, sys
+# Build leads.json (repo root, read by app.js) from data/camp_mentions.csv.
+#
+# Map spots come from, in order: lat/lon in the CSV ('checked'), geo/lead_places.csv from geocode.py,
+# narrowed spots in fieldfit/out_*.csv, and nearest addresses in fieldfit/addresses.csv.
+# geo/ and fieldfit/ are working folders that aren't kept in the repo, so any spot, narrowed fit or
+# address that the current leads.json already has is carried forward for that lead id unless a working
+# file gives a newer one. That way a rebuild never drops placements made on another computer.
+import csv, glob, json, os
 base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+out_p = os.path.join(base, 'leads.json')
+GEO_KEYS = ('lat', 'lon', 'geo', 'geoAt', 'geoNote')
+FIT_KEYS = ('lat', 'lon', 'geo', 'prec', 'radius', 'saidLat', 'saidLon', 'saidDesc', 'fitWhy', 'fitMap', 'fitUrls', 'underwater', 'protected')
+ADDR_KEYS = ('addr', 'addrM')
+prev = {}
+if os.path.exists(out_p):
+    try: prev = {o['id']: o for o in json.load(open(out_p))}
+    except (ValueError, KeyError): prev = {}
 out = []
 geo = {}
 gp = os.path.join(base, 'geo', 'lead_places.csv')
 if os.path.exists(gp):
     geo = {r['id']: r for r in csv.DictReader(open(gp))}
-for r in csv.DictReader(open(os.path.join(base, 'camp_mentions.csv'))):
+for r in csv.DictReader(open(os.path.join(base, 'data', 'camp_mentions.csv'))):
     def f(k): return (r.get(k) or '').strip()
     lat, lon = f('lat'), f('lon')
     out.append({'id': f('id'), 'state': f('state'), 'county': f('county'), 'type': f('lead_type'), 'place': f('place_clue'),
@@ -13,19 +28,25 @@ for r in csv.DictReader(open(os.path.join(base, 'camp_mentions.csv'))):
                 'title': f('source_title'), 'page': f('source_volume_page'), 'url': f('source_url'),
                 'notes': f('notes')[:300] if f('source_type') != 'official_records' else '',
                 'lat': float(lat) if lat else None, 'lon': float(lon) if lon else None})
-    g = geo.get(f('id'))
+    g = geo.get(f('id')); p = prev.get(f('id'))
     if out[-1]['lat'] is None and g:
         out[-1].update({'lat': float(g['lat']), 'lon': float(g['lon']), 'geo': g['how'], 'geoAt': g['matched'], 'geoNote': g['note']})
+    elif out[-1]['lat'] is None and p and p.get('geo') not in (None, 'fit', 'checked') and p.get('lat') is not None:
+        out[-1].update({k: p[k] for k in GEO_KEYS if k in p})
     elif out[-1]['lat'] is not None:
         out[-1]['geo'] = 'checked'
-import glob
 fits = {}
 for fn in sorted(glob.glob(os.path.join(base, 'fieldfit', 'out_*.csv'))):
     for r in csv.DictReader(open(fn)):
         fits[r['id']] = r
 for o in out:
     r = fits.get(o['id'])
-    if not r: continue
+    if not r:
+        p = prev.get(o['id'])
+        if p and p.get('geo') == 'fit':
+            # keep the spot the old geocode gave (geoAt etc.) and the narrowed fit on top of it
+            o.update({k: p[k] for k in GEO_KEYS + FIT_KEYS if k in p})
+        continue
     try: bl, bo = float(r['best_lat']), float(r['best_lon'])
     except ValueError: continue
     try: sl, so = float(r['said_lat']), float(r['said_lon'])
@@ -42,5 +63,7 @@ for o in out:
         o['addr'] = a['address'][:160]
         try: o['addrM'] = int(a['meters_from_spot'])
         except ValueError: pass
-json.dump(out, open(os.path.join(base, 'app', 'site', 'leads.json'), 'w'), separators=(',', ':'))
-print(len(out), 'leads')
+    elif not a and o.get('geo') == 'fit' and o['id'] in prev:
+        o.update({k: prev[o['id']][k] for k in ADDR_KEYS if k in prev[o['id']]})
+json.dump(out, open(out_p, 'w'), separators=(',', ':'))
+print(len(out), 'leads,', sum(1 for o in out if o['lat'] is not None), 'with a map spot')

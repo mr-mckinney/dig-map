@@ -2,7 +2,13 @@
 # Order: (1) coordinates the source itself gives, (2) a named town/creek/ford/gap/spring in the lead's
 # county (or unique in the state when no county), (3) the middle of the county. Nothing found: no spot.
 # Every spot says how it was placed, so the map can be honest about how rough it is.
-# Output: geo/lead_places.csv (id, lat, lon, how, matched, note)
+# Input: data/camp_mentions.csv and the GNIS state files in geo/gnis/Text/DomesticNames_<ST>.txt
+# (download DomesticNames_<ST>_Text.zip for TN KY VA WV GA AL MS NC from
+# https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/ and unzip into geo/gnis/;
+# geo/ is a working folder and isn't kept in the repo).
+# Output: geo/lead_places.csv (id, lat, lon, how, matched, note).
+# By default only leads that have no map spot in leads.json yet are placed (new leads), so spots made
+# earlier stay exactly as they were. --all places every lead again.
 import csv, os, re, glob, collections
 base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ST = {'Tennessee': 'TN', 'Virginia': 'VA', 'Georgia': 'GA', 'West Virginia': 'WV', 'Kentucky': 'KY', 'Alabama': 'AL', 'Mississippi': 'MS', 'North Carolina': 'NC'}
@@ -56,7 +62,7 @@ def phrases(text):
 STATES_OF = collections.defaultdict(set)
 for (st, nm), feats in idx.items():
     if any(f[0] == 'Populated Place' for f in feats): STATES_OF[nm].add(st)
-def place(row):
+def place(row, county_middle=True):
     st, cty = row['state'].strip(), norm(row['county'] or '')
     text = ' '.join([row['place_clue'] or '', row['notes'] or '', row['quote'] or ''])
     m = COORD.search(text)
@@ -83,16 +89,37 @@ def place(row):
             f = top[0]; lat = sum(x[2] for x in top) / len(top); lon = sum(x[3] for x in top) / len(top)
             how = 'place' if inc or len(ph.split()) > 1 else 'name'
             return lat, lon, how, f"{f[4]} ({f[0].lower()}{', ' + f[1].title() + ' County' if f[1] else ''})", (f'{len(top)} features with this name in the county; placed between them' if len(top) > 1 else '')
-    pts = county_pts.get((st, cty)) if cty else None
+    pts = county_pts.get((st, cty)) if cty and county_middle else None
     if pts:
         return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts), 'county', f"middle of {row['county'].strip()} County", ''
     return None
-rows = list(csv.DictReader(open(os.path.join(base, 'camp_mentions.csv'))))
+import json, sys
+rows = list(csv.DictReader(open(os.path.join(base, 'data', 'camp_mentions.csv'))))
+if not idx: sys.exit('No GNIS files found in geo/gnis/Text/; see the note at the top of this file.')
+done = set()
+if '--all' not in sys.argv and os.path.exists(os.path.join(base, 'leads.json')):
+    done = {o['id'] for o in json.load(open(os.path.join(base, 'leads.json'))) if o.get('lat') is not None}
+gp = os.path.join(base, 'geo', 'lead_places.csv')
+keep = [r for r in csv.DictReader(open(gp))] if done and os.path.exists(gp) else []
+todo = [r for r in rows if r['id'] not in done]
+keep = [r for r in keep if r['id'] not in {t['id'] for t in todo}]
 out = []; c = collections.Counter()
-for r in rows:
-    p = place(r)
+for r in todo:
+    p = None
+    if '/' in r['county']:
+        # the source leaves it between two or more counties: look for the named place in each, else the first county's middle
+        parts = [x.strip() for x in r['county'].split('/') if x.strip()]
+        for i, cty in enumerate(parts):
+            p = place(dict(r, county=cty), county_middle=False)
+            if p: break
+        if not p and parts:
+            p = place(dict(r, county=parts[0]))
+            if p: p = p[:4] + ('the source names ' + ' or '.join(parts) + ' County',)
+    else:
+        p = place(r)
     if p: out.append({'id': r['id'], 'lat': round(p[0], 5), 'lon': round(p[1], 5), 'how': p[2], 'matched': p[3], 'note': p[4]}); c[p[2]] += 1
     else: c['none'] += 1
-with open(os.path.join(base, 'geo', 'lead_places.csv'), 'w', newline='') as fh:
-    w = csv.DictWriter(fh, fieldnames=['id', 'lat', 'lon', 'how', 'matched', 'note']); w.writeheader(); w.writerows(out)
-print(len(rows), 'leads', dict(c))
+os.makedirs(os.path.dirname(gp), exist_ok=True)
+with open(gp, 'w', newline='') as fh:
+    w = csv.DictWriter(fh, fieldnames=['id', 'lat', 'lon', 'how', 'matched', 'note']); w.writeheader(); w.writerows(keep + out)
+print(len(todo), 'leads placed this run (of', len(rows), 'in all)', dict(c))
