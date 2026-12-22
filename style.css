@@ -6,7 +6,7 @@
 .look-daylight{color-scheme:light;--bg:#fff;--panel:#fff;--panel2:#f1eee3;--field:#fff;--ink:#0d0d0d;--muted:#3d3d3d;--line:#6b6b6b;--brass:#ffc421;--on-brass:#0d0d0d;--accent:#7a3b00;--warn:#b3001b;--quote:#1c1c1c;
   --bar:#fff;--float:#fff;--float-ink:#0d0d0d;--float-line:#0d0d0d;--shadow:0 2px 6px rgba(0,0,0,.45);--bw:2px}
 .look-gps{color-scheme:dark;--bg:#0d1217;--panel:#141b22;--panel2:#26313c;--field:#0a0e12;--ink:#fff;--muted:#c3ced8;--line:#3d4a57;--brass:#ffb81c;--on-brass:#111;--accent:#ffc54d;--warn:#ff9f80;--quote:#eaf0f5;
-  --bar:rgba(10,15,20,.62);--float:rgba(10,15,20,.66);--float-ink:#fff;--float-line:rgba(255,255,255,.45);--shadow:0 1px 6px rgba(0,0,0,.4);--bw:1px;--ot:var(--hdr);--ob:var(--nav)}
+  --bar:rgba(10,15,20,.74);--float:rgba(10,15,20,.76);--float-ink:#fff;--float-line:rgba(255,255,255,.45);--shadow:0 1px 6px rgba(0,0,0,.4);--bw:1px;--ot:var(--hdr);--ob:var(--nav)}
 
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -116,7 +116,8 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:4px 6px;b
 .sfoot .brass{flex:1}
 #listSheet{height:78vh;height:78dvh}
 #leadPanel{z-index:1510;height:92vh;height:92dvh;max-height:none;transition:height .18s ease-out}
-#leadPanel.half{height:54vh;height:54dvh;min-height:min(390px,92vh)}
+#leadPanel.half{height:56vh;height:56dvh;min-height:min(390px,92vh)}
+#leadPanel .shead{padding-top:16px;padding-bottom:4px}#leadPanel .shead h2{font-size:19px}
 #leadPanel.drag{transition:none}
 
 /* ---------- leads ---------- */
@@ -124,7 +125,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:4px 6px;b
 .look-daylight .stars{color:#a85400}
 .lead,.leadcard{display:block;width:100%;text-align:left;background:var(--panel);border:var(--bw) solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
 .leadcard{padding:10px 14px;line-height:1.35}
-.leadcard b{display:block;font:700 17px/1.3 var(--hfont)}
+.leadcard>b{display:block;font:700 17px/1.3 var(--hfont)}
 .leadcard span{font-size:15px}
 .lp{margin:4px 0}
 .lp-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 8px}
