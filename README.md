@@ -100,7 +100,8 @@ Run from the repo root, in this order:
   3. Town-level camps passed only when the passage puts the camp at the town; the star rule keeps them at 3 stars.
   4. **Julie's Duet leads not yet re-read are held at 3 stars** ("verify this one yourself"), because the spot check found about half had a detail more exact than the source. 255 `JD-` leads dropped from 4-5 to 3. They come back up once a checking pass re-reads them (see TODO 12). This is one line in `tools/merge.py` and easy to undo.
   5. Spot-checked `JD-` leads use the checker's star rating (`spot-check stars:` in notes).
-- **Still claimed for tonight:** narrowing the new strong Tennessee leads to field or area level, and the past-finds mode and list import (TODO 8 and 9).
+- **Done, narrowing:** the 157 newly checked Tennessee leads at 4-5 stars got a best-fit spot by the method in `data/FIELD_PLACEMENT_BRIEF.md`: 13 field, 75 area, 69 town. 422 leads now have a narrowed spot, and 139 have a nearest address. Several stored spots were badly off and moved (Parker's Cross-Roads 9 miles, Hoover's Mill 55 miles, Blain's Cross-Roads 11 miles, Guy's Gap 9.5 miles). Flags worth knowing: Morris' Ford and Jones Ford on the Elk River are under or beside Woods Reservoir on Arnold Air Force Base and wildlife management land, where the state bans digging; Bean's Station is under Cherokee Lake; two Widow White's farm rows land in Fulton County, Kentucky, not Obion. Where the command line was refused, the placers read hmdb and Wikipedia pages with the page-reading tool, as earlier runs did.
+- **Still claimed for tonight:** the past-finds mode and list import (TODO 8 and 9).
 
 ### TODO (handed to Julie's Duet, Dec 22, 2026)
 1. **Done (Dec 22, Julie's Duet):** `tools/merge.py` reads `data/` and `leads_incoming/`, removes duplicates across agents and archives merged files (see "How the merge and map work").
