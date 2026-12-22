@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -21,6 +21,7 @@
 <nav>
   <button id="tab-hunt" class="tab on">Hunting</button>
   <button id="tab-research" class="tab">Research</button>
+  <button id="tab-ask" class="tab" hidden>Ask Claude</button>
 </nav>
 
 <main>
@@ -90,14 +91,21 @@
   <p id="rcount" class="muted"></p>
   <div id="leads"></div>
 </section>
+
+<section id="ask" hidden>
+  <p class="muted">Ask about a place you read about. Claude searches old records, says where it came from, and can add it to your map.</p>
+  <div id="chatLog"></div>
+  <div class="bar"><textarea id="chatIn" rows="3" placeholder="For example: the 7th Ohio diary says they camped at Cooper's mill on Big Creek, 4 miles from Rogersville. Where was that?" aria-label="Your question"></textarea></div>
+  <div class="row"><button id="chatNew">New chat</button><button id="chatSend" class="brass">Ask</button></div>
+</section>
 </main>
 
 <div id="dlg" class="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><div id="dlgBody"></div></div></div>
 
-<script src="config.js?v=3"></script>
+<script src="config.js?v=4"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

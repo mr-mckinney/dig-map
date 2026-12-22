@@ -4,7 +4,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hype
 header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#1d2a1f}
 h1{font-size:22px;margin:0;color:var(--brass)}
 .who{margin-left:auto;color:var(--muted);font-size:15px}.net{font-size:14px;color:var(--muted)}
-nav{display:grid;grid-template-columns:1fr 1fr}
+nav{display:flex}nav .tab{flex:1}nav .tab[hidden]{display:none}
 .tab{padding:14px;font-size:19px;background:var(--panel);color:var(--muted);border:0;border-bottom:4px solid transparent}
 .tab.on{color:var(--ink);border-bottom-color:var(--brass)}
 main{padding:10px 12px 40px;max-width:1100px;margin:0 auto}
@@ -44,3 +44,6 @@ summary{font-weight:700;cursor:pointer}
 .field input,.field select,.field textarea{width:100%}
 table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.msg{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:10px 0;white-space:pre-wrap}.msg.me{background:#2d3f31}.msg a{color:var(--brass)}
+#chatIn{width:100%}

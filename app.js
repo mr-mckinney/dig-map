@@ -33,7 +33,7 @@ function familyCode() {
 let me = LS.get('me', null); // {id,name,color,swingIn,kinds}
 
 // ---------- storage layer (Firestore or local fallback) ----------
-const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {}, events: {}, modelLog: {} }, listeners: [] };
+const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {}, events: {}, modelLog: {}, chatLeads: {}, chats: {} }, listeners: [] };
 let fb = null;
 async function initStore() {
   const cfg = window.DIGMAP_CONFIG?.firebase;
@@ -110,7 +110,7 @@ async function del(col, id) {
   changed();
 }
 let changeTimer = 0;
-function changed() { clearTimeout(changeTimer); changeTimer = setTimeout(() => { drawHunt(); drawLeads(); }, 120); }
+function changed() { clearTimeout(changeTimer); changeTimer = setTimeout(() => { if (LEADS.length) mergeChatLeads(); drawHunt(); drawLeads(); }, 120); }
 
 // ---------- dialogs ----------
 function dialog(html, bind) {
@@ -598,15 +598,58 @@ async function loadLeads() {
   drawLeads();
 }
 
+// ---------- Ask Claude (research helper) ----------
+// Talks to the family's Cloudflare helper (DIGMAP_CONFIG.chatUrl), which holds the API key. Hidden until that is set up.
+let chat = { id: uid(), messages: [] };
+function chatContext(q) {
+  const words = (q.toLowerCase().match(/[a-z]{4,}/g) || []).filter(w => !['camp', 'camped', 'where', 'there', 'about', 'that', 'this', 'with', 'from', 'were', 'they'].includes(w));
+  const hits = LEADS.map(l => ({ l, n: words.filter(w => (l.place + ' ' + l.county + ' ' + l.quote).toLowerCase().includes(w)).length })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 25);
+  return hits.map(({ l }) => `- ${l.place}, ${l.county ? l.county + ' County, ' : ''}${l.state} (${l.type}, ${l.date || 'no date'}, ${l.stars} stars): "${(l.quote || '').slice(0, 200)}" Source: ${l.title} ${l.page || ''}`).join('\n');
+}
+function chatHTML(text) {
+  return esc(text).replace(/&lt;lead&gt;[\s\S]*?&lt;\/lead&gt;/g, '').replace(/(https:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
+function drawChat() {
+  $('chatLog').innerHTML = chat.messages.map((m, i) => {
+    const lead = m.role === 'assistant' && (m.content.match(/<lead>([\s\S]*?)<\/lead>/) || [])[1];
+    return `<div class="msg${m.role === 'user' ? ' me' : ''}">${chatHTML(m.content)}${lead ? `<div class="row"><button class="brass" data-addlead="${i}">Add to map</button></div>` : ''}</div>`;
+  }).join('');
+  $('chatLog').querySelectorAll('[data-addlead]').forEach(b => b.onclick = () => {
+    const m = chat.messages[+b.dataset.addlead]; let L; try { L = JSON.parse(m.content.match(/<lead>([\s\S]*?)<\/lead>/)[1]); } catch { toast('That lead could not be read.'); return; }
+    const id = 'chat-' + uid();
+    put('chatLeads', id, { ...L, id, from: 'Ask Claude', chat: chat.id, at: Date.now(), by: me?.id || '', byName: me?.name || '' });
+    LEADS.unshift({ id, state: L.state || '', county: L.county || '', type: L.type || 'camp', place: L.place || '', date: L.date || '', stars: Math.max(1, Math.min(5, +L.stars || 2)), hurried: '', quote: L.quote || '', title: (L.source || '') + ' (added from Ask Claude)', page: '', url: L.url || '', notes: L.why || '', lat: L.lat ?? null, lon: L.lon ?? null });
+    logEvent('chat_lead_added', { place: L.place }); drawLeads(); drawHunt(); b.disabled = true; b.textContent = 'Added';
+  });
+}
+async function chatSend() {
+  const q = $('chatIn').value.trim(); if (!q) return;
+  chat.messages.push({ role: 'user', content: q }); $('chatIn').value = ''; drawChat();
+  $('chatSend').disabled = true; $('chatSend').textContent = 'Thinking...';
+  try {
+    const r = await fetch(window.DIGMAP_CONFIG.chatUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ family: familyCode(), messages: chat.messages, context: chatContext(q) }) });
+    const j = await r.json();
+    chat.messages.push({ role: 'assistant', content: j.text || j.error || 'No answer came back.' });
+  } catch { chat.messages.push({ role: 'assistant', content: 'Ask Claude needs signal. Try again when you have it.' }); }
+  $('chatSend').disabled = false; $('chatSend').textContent = 'Ask'; drawChat();
+  put('chats', chat.id, { messages: chat.messages, at: Date.now(), by: me?.id || '', byName: me?.name || '' });
+}
+// leads added from Ask Claude on any phone show in the Research list
+function mergeChatLeads() {
+  for (const [id, L] of Object.entries(store.data.chatLeads)) if (!LEADS.some(x => x.id === id))
+    LEADS.unshift({ id, state: L.state || '', county: L.county || '', type: L.type || 'camp', place: L.place || '', date: L.date || '', stars: Math.max(1, Math.min(5, +L.stars || 2)), hurried: '', quote: L.quote || '', title: (L.source || '') + ' (added from Ask Claude)', page: '', url: L.url || '', notes: L.why || '', lat: L.lat ?? null, lon: L.lon ?? null });
+}
+
 // ---------- wiring ----------
 function showTab(t) {
-  $('hunt').hidden = t !== 'hunt'; $('research').hidden = t !== 'research';
-  $('tab-hunt').classList.toggle('on', t === 'hunt'); $('tab-research').classList.toggle('on', t === 'research');
+  $('hunt').hidden = t !== 'hunt'; $('research').hidden = t !== 'research'; $('ask').hidden = t !== 'ask';
+  $('tab-hunt').classList.toggle('on', t === 'hunt'); $('tab-research').classList.toggle('on', t === 'research'); $('tab-ask').classList.toggle('on', t === 'ask');
   if (t === 'hunt') setTimeout(() => map?.invalidateSize(), 50);
 }
 {
   $('tab-hunt').onclick = () => showTab('hunt');
   $('tab-research').onclick = () => showTab('research');
+  if (window.DIGMAP_CONFIG?.chatUrl) { $('tab-ask').hidden = false; $('tab-ask').onclick = () => showTab('ask'); $('chatSend').onclick = chatSend; $('chatNew').onclick = () => { chat = { id: uid(), messages: [] }; drawChat(); }; }
   $('prop').onchange = e => { LS.set('place', e.target.value); const p = store.data.places[e.target.value]; if (p?.center) map.setView(p.center, 17); drawHunt(); };
   $('newprop').onclick = () => newPlace();
   $('dug').onclick = dug;
