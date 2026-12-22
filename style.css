@@ -47,3 +47,5 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:4px 6px;b
 
 .msg{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:10px 0;white-space:pre-wrap}.msg.me{background:#2d3f31}.msg a{color:var(--brass)}
 #chatIn{width:100%}
+
+.notepin{width:26px;height:26px;border-radius:13px 13px 13px 2px;border:2px solid #111;color:#111;font-size:16px;line-height:22px;text-align:center;font-weight:bold;box-shadow:0 1px 3px rgba(0,0,0,.5)}

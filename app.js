@@ -33,7 +33,7 @@ function familyCode() {
 let me = LS.get('me', null); // {id,name,color,swingIn,kinds}
 
 // ---------- storage layer (Firestore or local fallback) ----------
-const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {}, events: {}, modelLog: {}, chatLeads: {}, chats: {} }, listeners: [] };
+const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, notes: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {}, events: {}, modelLog: {}, chatLeads: {}, chats: {} }, listeners: [] };
 let fb = null;
 async function initStore() {
   const cfg = window.DIGMAP_CONFIG?.firebase;
@@ -70,7 +70,7 @@ function mergeOldPeople() {
     if (FAMILY.some(f => f.id === oid)) continue;
     const fam = FAMILY.find(f => f.name.toLowerCase() === (q.name || '').trim().toLowerCase());
     if (!fam) continue;
-    for (const col of ['finds', 'tracks', 'hunts']) for (const [id, d] of Object.entries(store.data[col])) if (d.by === oid) put(col, id, { ...d, by: fam.id, byName: fam.name });
+    for (const col of ['finds', 'notes', 'tracks', 'hunts']) for (const [id, d] of Object.entries(store.data[col])) if (d.by === oid) put(col, id, { ...d, by: fam.id, byName: fam.name });
     if (!store.data.people[fam.id]) put('people', fam.id, { ...fam, swingIn: q.swingIn, color: q.color || fam.color });
     del('people', oid);
   }
@@ -183,6 +183,7 @@ function firstRun(force) {
       <p><b>The map:</b> the blue dot is you. Each person's path shows in their color, and red shading means nobody has been there yet.</p>
       <p><b>Start a hunt</b> and <b>End the hunt:</b> short checklists so recording is on and the path gets saved.</p>
       <p><b>Dug target:</b> tap it when you dig something and pick what it was.</p>
+      <p><b>Drop a note:</b> leave a note pinned to the spot you're standing on, like "weird signal here" or "neighbor's dog, stay clear". Everyone sees it on the map, now and on later trips.</p>
       <p><b>Upload Organic Maps:</b> adds your walked path after the hunt.</p>
       <p><b>Past hunts near me:</b> fields you've hunted before, closest first.</p>`; },
     () => { showTab('research'); return `<h2>The Research tab</h2>
@@ -250,9 +251,14 @@ function initMap() {
   layers.gaps = L.layerGroup().addTo(map);
   layers.tracks = L.layerGroup().addTo(map);
   layers.finds = L.layerGroup().addTo(map);
+  layers.notes = L.layerGroup().addTo(map);
   layers.leads = L.layerGroup().addTo(map);
   layers.me = L.layerGroup().addTo(map);
   map.on('zoomend', () => drawHunt());
+  map.on('popupopen', e => {
+    const b = e.popup.getElement()?.querySelector('[data-delnote]'); if (!b) return;
+    b.onclick = async () => { const id = b.dataset.delnote, n = store.data.notes[id]; if (!n || !confirm('Remove this note for everyone?')) return; await del('notes', id); logEvent('note_removed', { text: n.text }); map.closePopup(); toast('Note removed'); };
+  });
   if ('geolocation' in navigator) {
     navigator.geolocation.watchPosition(p => {
       here = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
@@ -374,6 +380,30 @@ function dug() {
   });
 }
 
+// ---------- field notes (a pin with a comment) ----------
+function dropNote() {
+  const place = currentPlace();
+  if (!place) { newPlace(dropNote); return; }
+  const pos = here ? { lat: here.lat, lon: here.lon, acc: Math.round(here.acc) } : null;
+  if (!pos) { toast('Waiting for GPS. Step outside and try again in a moment.'); return; }
+  dialog(`<h2>Drop a note here</h2>
+    <p class="muted">It's pinned to the spot you're standing on. Everyone sees it on the map.</p>
+    <label class="field"><textarea id="nt" rows="3" placeholder="Weird signal here. Neighbor's dog, stay clear. Come back with the bigger coil."></textarea></label>
+    <div class="row"><button id="ns" class="brass">Save note</button><button id="nc">Cancel</button></div>`, () => {
+    $('nc').onclick = close; setTimeout(() => $('nt')?.focus(), 50);
+    $('ns').onclick = async () => {
+      const text = $('nt').value.trim();
+      if (!text) { toast('Type a few words first'); return; }
+      const n = { place, text, lat: pos.lat, lon: pos.lon, acc: pos.acc, at: Date.now(), by: me?.id || '', byName: me?.name || '' };
+      await put('notes', uid(), n); logEvent('note', { text, lat: n.lat, lon: n.lon }); close(); toast('Note saved');
+    };
+  });
+}
+function noteIcon(color) {
+  return L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [6, 26], popupAnchor: [8, -24],
+    html: `<div class="notepin" style="background:${esc(color)}">✎</div>` });
+}
+
 // ---------- Organic Maps upload ----------
 function catFromName(n) {
   const s = (n || '').toLowerCase();
@@ -430,7 +460,7 @@ function drawHunt() {
   if (!map) return;
   placeOptions();
   const place = currentPlace();
-  layers.tracks.clearLayers(); layers.finds.clearLayers(); layers.gaps.clearLayers(); layers.leads.clearLayers();
+  layers.tracks.clearLayers(); layers.finds.clearLayers(); layers.notes.clearLayers(); layers.gaps.clearLayers(); layers.leads.clearLayers();
   const z = map.getZoom();
   const tracks = placeTracks(place).filter(t => !hidden.has(t.day + '|' + t.by));
   for (const t of tracks) {
@@ -445,6 +475,12 @@ function drawHunt() {
     const col = f.cat === 'Trash' ? '#9e9e9e' : f.cat === 'Big iron' ? '#8d6e63' : '#ffffff';
     L.circleMarker([f.lat, f.lon], { radius: 7, color: '#111', weight: 2, fillColor: col, fillOpacity: 1 }).addTo(layers.finds)
       .bindPopup(`<b>${esc(f.cat)}</b><br>${esc(f.byName)}, ${esc(new Date(f.at).toLocaleString())}${f.metal ? '<br>Metal: ' + esc(f.metal) : ''}${f.depth ? '<br>Depth: ' + esc(f.depth) + ' in' : ''}${f.note ? '<br>' + esc(f.note) : ''}`);
+  }
+  const notes = Object.entries(store.data.notes).filter(([, n]) => n.place === place && !hidden.has(dayOf(n.at) + '|' + n.by));
+  for (const [id, n] of notes) {
+    const col = profile(n.by)?.color || '#e8c15a';
+    L.marker([n.lat, n.lon], { icon: noteIcon(col) }).addTo(layers.notes)
+      .bindPopup(`<b>Note</b><br>${esc(n.text)}<br><span class="muted">${esc(n.byName)}, ${esc(new Date(n.at).toLocaleString())}</span><br><button class="small" data-delnote="${esc(id)}" style="margin-top:6px">Remove this note</button>`);
   }
   if ($('showLeads').checked) for (const l of LEADS.filter(l => l.lat)) {
     L.circleMarker([l.lat, l.lon], { radius: 6, color: '#e8c15a', weight: 2, fillColor: '#1d2a1f', fillOpacity: .9 }).addTo(layers.leads).bindPopup(leadHTML(l));
@@ -461,13 +497,14 @@ function drawPlaceBox(place) {
   const cats = {}; finds.forEach(f => cats[f.cat] = (cats[f.cat] || 0) + 1);
   const total = Object.values(metals).reduce((a, b) => a + b, 0);
   const iron = metals['Iron'] || 0;
-  const hunts = {}; [...placeTracks(place), ...finds.map(f => ({ day: dayOf(f.at), by: f.by, byName: f.byName }))].forEach(h => hunts[h.day + '|' + h.by] = h);
+  const hunts = {}; [...placeTracks(place), ...finds.map(f => ({ day: dayOf(f.at), by: f.by, byName: f.byName })), ...Object.values(store.data.notes).filter(n => n.place === place).map(n => ({ day: dayOf(n.at), by: n.by, byName: n.byName }))].forEach(h => hunts[h.day + '|' + h.by] = h);
   $('placeInfo').innerHTML = `
     <label class="field"><span>Status</span><select id="pst">${STATUS.map(s => `<option value="${s}"${p.status === s ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select></label>
     <label class="field"><span>How did it go?</span><select id="prt">${['', 'Bust', 'Fair', 'Good', 'Great'].map(r => `<option${p.rating === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
     <p><b>Finds:</b> ${Object.entries(cats).map(([c, n]) => `${esc(c)} ${n}`).join(', ') || 'none yet'}</p>
     <p><b>Metal here:</b> ${total ? Object.entries(metals).map(([m, n]) => `${esc(m)} ${Math.round(100 * n / total)}%`).join(', ') : 'none yet'}${total ? ` (iron ${Math.round(100 * iron / total)}%, everything else ${100 - Math.round(100 * iron / total)}%)` : ''}</p>
     ${(() => { const g = Object.values(store.data.hunts).filter(h => h.place === place).sort((a, b) => b.at - a.at); return g.length ? `<p><b>Ground reports</b></p><table><tr><th>Day</th><th>Ground</th><th>Rain 3 days</th><th>Finds</th><th>Enjoyed</th></tr>${g.slice(0, 20).map(h => `<tr><td>${esc(h.day)}</td><td>${esc([h.moisture, h.hardness, h.rocks, h.cover].filter(Boolean).join(', '))}</td><td>${h.rainIn != null ? esc(h.rainIn) + ' in' : ''}</td><td>${esc(h.rating || '')}</td><td>${h.enjoy ? '★'.repeat(h.enjoy) : ''}${h.enjoyWhy ? ' ' + esc(h.enjoyWhy) : ''}</td></tr>`).join('')}</table>` : ''; })()}
+    ${(() => { const ns = Object.values(store.data.notes).filter(n => n.place === place).sort((a, b) => b.at - a.at); return ns.length ? `<p><b>Notes left here</b></p>${ns.slice(0, 30).map(n => `<p style="margin:4px 0">${esc(n.text)} <span class="muted">(${esc(n.byName)}, ${esc(dayOf(n.at))})</span></p>`).join('')}` : ''; })()}
     <label class="field"><span>Detector settings that worked here</span><textarea id="pset" rows="3">${esc(p.notes || '')}</textarea></label>
     <p><b>Past hunts shown on the map</b> (untick to hide)</p>
     ${Object.values(hunts).sort((a, b) => b.day.localeCompare(a.day)).map(h => `<label class="step" style="font-size:16px;margin:6px 0"><input type="checkbox" data-h="${esc(h.day + '|' + h.by)}"${hidden.has(h.day + '|' + h.by) ? '' : ' checked'}><span>${esc(h.day)}, ${esc(h.byName)}</span></label>`).join('') || '<p class="muted">No hunts yet.</p>'}
@@ -653,6 +690,7 @@ function showTab(t) {
   $('prop').onchange = e => { LS.set('place', e.target.value); const p = store.data.places[e.target.value]; if (p?.center) map.setView(p.center, 17); drawHunt(); };
   $('newprop').onclick = () => newPlace();
   $('dug').onclick = dug;
+  $('dropNote').onclick = dropNote;
   $('startHunt').onclick = () => checklist('Start a hunt', START_STEPS, () => { logEvent('hunt_start'); toast('Happy hunting'); });
   $('endHunt').onclick = () => checklist('End the hunt', END_STEPS, () => { logEvent('hunt_end'); groundReport(); });
   $('pastNear').onclick = pastNear;
