@@ -126,7 +126,7 @@ function toast(msg) {
 
 // ---------- checklists (Android) ----------
 const FIRST_STEPS = [
-  'Install <b>Organic Maps</b> from the Play Store. It is free.',
+  'Install <b>Organic Maps</b> from the Play Store. It is a separate free app (not part of Dig Map) that records your path while the phone is in your pocket.',
   'Open Organic Maps once. When it asks about location, choose <b>Allow</b>.',
   'Let Organic Maps use location all the time: open phone <b>Settings</b>, tap <b>Apps</b>, tap <b>Organic Maps</b>, tap <b>Permissions</b>, tap <b>Location</b>, choose <b>Allow all the time</b>.',
   'Stop the phone from pausing it to save battery. In the same Organic Maps page in Settings, tap <b>Battery</b> (Samsung: <b>Battery</b>, then <b>Unrestricted</b>. Pixel: <b>App battery usage</b>, then <b>Unrestricted</b>).',
@@ -184,10 +184,11 @@ function firstRun(force) {
       <p><b>Start a hunt</b> and <b>End the hunt:</b> short checklists so recording is on and the path gets saved.</p>
       <p><b>Dug target:</b> tap it when you dig something and pick what it was.</p>
       <p><b>Drop a note:</b> leave a note pinned to the spot you're standing on, like "weird signal here" or "neighbor's dog, stay clear". Everyone sees it on the map, now and on later trips.</p>
-      <p><b>Upload Organic Maps:</b> adds your walked path after the hunt.</p>
+      <p><b>Upload Organic Maps:</b> adds your walked path after the hunt. Organic Maps is a separate free app; the <b>Organic Maps help</b> button has the Play Store link and the steps.</p>
       <p><b>Past hunts near me:</b> fields you've hunted before, closest first.</p>`; },
     () => { showTab('research'); return `<h2>The Research tab</h2>
-      <p>A list of places where soldiers camped, marched, fought or ran off in a hurry.</p>
+      <p><b>The map</b> shows hotspots: the redder, the more and better leads. Pinch to zoom in and the single leads appear as dots. Tap anywhere to list the leads around that spot.</p>
+      <p>Below the map is a list of places where soldiers camped, marched, fought or ran off in a hurry.</p>
       <p><b>Stars</b> show how sure we are of the spot: 5 stars is a named farm or mill, 1 or 2 stars is a long shot.</p>
       <p><b>Read the source</b> opens the old report or letter it came from.</p>
       <p>Mark each one as asked, hunted or skip, so you remember where you stand.</p>`; },
@@ -380,6 +381,18 @@ function dug() {
   });
 }
 
+// ---------- Organic Maps help ----------
+const OM_STORE = 'https://play.google.com/store/apps/details?id=app.organicmaps';
+function organicHelp() {
+  dialog(`<h2>Organic Maps</h2>
+    <p><b>Organic Maps is a separate free app</b>, not part of Dig Map. It records where you walk, even with the phone locked in your pocket and no signal. After the hunt you send that path to Dig Map.</p>
+    <p><a class="btnlink brass" href="${OM_STORE}" target="_blank" rel="noopener">Get Organic Maps from the Play Store</a></p>
+    <p><b>Set it up once</b></p><ol>${FIRST_STEPS.slice(1, 4).map(s => `<li>${s}</li>`).join('')}</ol>
+    <p><b>At the start of a hunt</b></p><ol>${START_STEPS.slice(1, 4).map(s => `<li>${s}</li>`).join('')}</ol>
+    <p><b>At the end of the hunt</b></p><ol>${END_STEPS.slice(0, 4).map(s => `<li>${s}</li>`).join('')}</ol>
+    <div class="row"><button id="omClose" class="brass">Got it</button></div>`, () => { $('omClose').onclick = close; });
+}
+
 // ---------- field notes (a pin with a comment) ----------
 function dropNote() {
   const place = currentPlace();
@@ -483,7 +496,7 @@ function drawHunt() {
       .bindPopup(`<b>Note</b><br>${esc(n.text)}<br><span class="muted">${esc(n.byName)}, ${esc(new Date(n.at).toLocaleString())}</span><br><button class="small" data-delnote="${esc(id)}" style="margin-top:6px">Remove this note</button>`);
   }
   if ($('showLeads').checked) for (const l of LEADS.filter(l => l.lat)) {
-    L.circleMarker([l.lat, l.lon], { radius: 6, color: '#e8c15a', weight: 2, fillColor: '#1d2a1f', fillOpacity: .9 }).addTo(layers.leads).bindPopup(leadHTML(l));
+    L.circleMarker([l.lat, l.lon], { radius: 6, color: '#e8c15a', weight: 2, fillColor: '#1d2a1f', fillOpacity: .9 }).addTo(layers.leads).bindPopup(leadPopup(l));
   }
   const people = {}; tracks.forEach(t => people[t.byName] = t.color);
   $('legend').innerHTML = Object.entries(people).map(([n, c]) => `<span><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('') + (tracks.length ? '<span><i style="background:#d95d39;opacity:.6"></i>Nobody has been here</span>' : '');
@@ -603,7 +616,7 @@ function leadHTML(l) {
     ${l.notes ? `<p class="muted">${esc(l.notes)}</p>` : ''}
     <p class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}${l.url && /^https:\/\//.test(l.url) ? ` <a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}</p>
     <label>Status <select data-lead="${esc(l.id)}">${STATUS.map(s => `<option value="${s}"${st === s ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select></label>
-    ${l.dist != null ? `<p class="muted">${l.dist.toFixed(1)} miles away (straight line)</p>` : ''}</div>`;
+    <p class="muted">${esc(geoLabel(l))}${l.dist != null ? ` ${l.dist.toFixed(1)} miles away (straight line).` : ''}${l.lat ? ` <button class="small" data-show="${esc(l.id)}">Show on map</button>` : ''}</p></div>`;
 }
 let geoFilter = null; // {kind:'near'|'route', ...}
 function drawLeads() {
@@ -611,23 +624,112 @@ function drawLeads() {
   const q = $('q').value.trim().toLowerCase(), fs = $('fState').value, ft = $('fType').value, fst = +$('fStars').value, fstat = $('fStatus').value;
   let list = LEADS.filter(l => (!fs || l.state === fs) && (!ft || l.type === ft) && (fst >= 0 ? l.stars >= fst : l.stars <= -fst) && (!fstat || (store.data.leadStatus[l.id]?.status || 'not yet') === fstat) && (!q || (l.place + ' ' + l.quote + ' ' + l.title + ' ' + l.county).toLowerCase().includes(q)));
   list.forEach(l => l.dist = null);
+  const all = list;
   if (geoFilter) {
-    const mi = +$('radius').value;
+    const mi = geoFilter.kind === 'spot' ? geoFilter.mi : (+$('radius').value || Infinity);
+    if (geoFilter.kind === 'near') geoFilter.mi = mi;
     list = list.filter(l => l.lat).map(l => {
-      if (geoFilter.kind === 'near') l.dist = dist([geoFilter.lat, geoFilter.lon], [l.lat, l.lon]) / 1609.34;
-      else l.dist = routeDist(geoFilter, l) / 1609.34;
+      if (geoFilter.kind === 'route') l.dist = routeDist(geoFilter, l) / 1609.34;
+      else l.dist = dist([geoFilter.lat, geoFilter.lon], [l.lat, l.lon]) / 1609.34;
       return l;
     }).filter(l => l.dist <= mi).sort((a, b) => a.dist - b.dist);
   } else list.sort((a, b) => b.stars - a.stars);
-  const shown = list.slice(0, 200);
-  $('rcount').textContent = `${list.length} leads${list.length > 200 ? ', showing the first 200' : ''}${geoFilter ? '' : ''}. Leads without a map spot yet can't show up in distance searches.`;
+  drawResearchMap(geoFilter ? list : all);
+  const shown = list.slice(0, 200), unplaced = all.filter(l => !l.lat).length;
+  const what = !geoFilter ? '' : geoFilter.kind === 'spot' ? ' around the spot you tapped' : geoFilter.kind === 'near' ? (geoFilter.mi < 1e6 ? ` within ${geoFilter.mi} miles of you` : ', closest to you first') : ' along your line';
+  $('rcount').innerHTML = `${list.length} leads${what}${list.length > 200 ? ', showing the first 200' : ''}.${geoFilter ? ' <button id="clearGeo" class="small">Show all leads</button>' : ` ${unplaced} of these have no map spot yet, so they're in the list but not on the map.`}`;
+  if ($('clearGeo')) $('clearGeo').onclick = () => { geoFilter = null; drawLeads(); };
   $('leads').innerHTML = shown.map(leadHTML).join('');
+  $('leads').querySelectorAll('[data-show]').forEach(b => b.onclick = () => { const l = LEADS.find(x => x.id === b.dataset.show); if (!l) return; rmap.setView([l.lat, l.lon], rough(l) ? 10 : 13); L.popup().setLatLng([l.lat, l.lon]).setContent(leadPopup(l)).openOn(rmap); $('rmap').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('leads').querySelectorAll('[data-lead]').forEach(s => s.onchange = () => { put('leadStatus', s.dataset.lead, { status: s.value, at: Date.now(), by: me?.name || '' }); logEvent('lead_status', { lead: s.dataset.lead, status: s.value }); });
 }
 function routeDist(r, l) { // straight-line corridor between two points
   const kx = Math.cos(r.a[0] * Math.PI / 180) * 111320, ky = 110540, xy = p => [p[1] * kx, p[0] * ky];
   return segDist(xy([l.lat, l.lon]), xy(r.a), xy(r.b));
 }
+// ---------- research map (state map with hotspots) ----------
+let rmap, rlayers = {}, routePick = null;
+const TN_BOUNDS = [[34.95, -90.3], [36.7, -81.6]];
+function geoLabel(l) {
+  if (!l.lat) return 'No map spot yet.';
+  return { source: 'Spot taken from the source.', checked: 'Spot checked by hand.', place: `Placed at ${l.geoAt}. The source puts it at or near there.`, name: `Placed at ${l.geoAt}, the only place by that name in the state. It could be a different spot.`, county: `Rough: placed in the ${l.geoAt}, because the source names only the county.` }[l.geo] || '';
+}
+const rough = l => l.geo === 'county' || l.geo === 'name';
+const starColor = n => ['#9e9e9e', '#9e9e9e', '#80cbc4', '#e8c15a', '#ff9800', '#e53935'][n] || '#9e9e9e';
+// Small home-made heat layer: soft blobs weighted by stars, colored from blue (few) to red (many).
+const HeatLayer = L.Layer.extend({
+  initialize(pts) { this.pts = pts; },
+  setPoints(pts) { this.pts = pts; this._draw(); },
+  onAdd(m) { this._m = m; this._c = L.DomUtil.create('canvas', 'heat leaflet-zoom-hide'); this._c.style.pointerEvents = 'none'; m.getPanes().overlayPane.appendChild(this._c); m.on('moveend zoomend resize', this._draw, this); this._draw(); },
+  onRemove(m) { this._c.remove(); m.off('moveend zoomend resize', this._draw, this); },
+  _draw() {
+    const m = this._m; if (!m) return; const size = m.getSize(), c = this._c; c.width = size.x; c.height = size.y;
+    L.DomUtil.setPosition(c, m.containerPointToLayerPoint([0, 0]));
+    const g = c.getContext('2d'); const r = Math.max(18, Math.min(60, 7 * (m.getZoom() - 3)));
+    for (const [lat, lon, w] of this.pts) {
+      const p = m.latLngToContainerPoint([lat, lon]); if (p.x < -r || p.y < -r || p.x > size.x + r || p.y > size.y + r) continue;
+      const grd = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); grd.addColorStop(0, `rgba(0,0,0,${0.25 * w})`); grd.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grd; g.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
+    }
+    const img = g.getImageData(0, 0, size.x, size.y), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3] / 255; if (!a) continue; const t = Math.min(1, a * 1.6);
+      const [R, G, B] = t < .5 ? [40 + 400 * t, 120 + 200 * t, 220 - 300 * t] : [240, 320 - 380 * (t - .5), 70 - 120 * (t - .5)];
+      d[i] = R; d[i + 1] = Math.max(0, G); d[i + 2] = Math.max(0, B); d[i + 3] = Math.min(200, 70 + 260 * t);
+    }
+    g.putImageData(img, 0, 0);
+  }
+});
+function initResearchMap() {
+  if (rmap) return;
+  rmap = L.map('rmap', { zoomControl: true, maxZoom: 19, preferCanvas: true }).fitBounds(TN_BOUNDS);
+  const topo = L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 19, attribution: 'USGS The National Map' });
+  const street = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' });
+  const photo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri, Maxar' });
+  topo.addTo(rmap);
+  let ok = 0, bad = 0; topo.on('tileload', () => ok++); topo.on('tileerror', () => { if (++bad >= 3 && !ok && rmap.hasLayer(topo)) { rmap.removeLayer(topo); street.addTo(rmap); } });
+  L.control.layers({ 'Map with roads and towns': topo, 'Street map (backup source)': street, 'Aerial photo': photo }, {}, { collapsed: true }).addTo(rmap);
+  rlayers.heat = new HeatLayer([]);
+  rlayers.pins = L.layerGroup().addTo(rmap);
+  rlayers.geo = L.layerGroup().addTo(rmap);
+  rmap.on('zoomend', drawResearchMap);
+  rmap.on('click', e => {
+    if (routePick) { routePick.push([e.latlng.lat, e.latlng.lng]); L.circleMarker(e.latlng, { radius: 7, color: '#111', fillColor: '#e8c15a', fillOpacity: 1 }).addTo(rlayers.geo); if (routePick.length === 2) { geoFilter = { kind: 'route', a: routePick[0], b: routePick[1] }; routePick = null; toast('Showing leads along that line'); drawLeads(); } else toast('Now tap where you are going.'); return; }
+    // Tap anywhere: list the leads around that spot (about a finger's width on the screen).
+    const p = rmap.latLngToContainerPoint(e.latlng), q = rmap.containerPointToLatLng([p.x + 30, p.y]);
+    geoFilter = { kind: 'spot', lat: e.latlng.lat, lon: e.latlng.lng, mi: Math.max(1, dist([e.latlng.lat, e.latlng.lng], [q.lat, q.lng]) / 1609.34) };
+    drawLeads(); $('rcount').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+function leadPopup(l) {
+  return `<b>${esc((l.place || 'Unnamed place').slice(0, 120))}</b><br><span class="stars">${STAR(l.stars)}</span> ${esc(l.type)}${l.date ? ', ' + esc(l.date) : ''}<br><span class="muted">${esc(geoLabel(l))}</span><br><span class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}</span>${l.url && /^https:\/\//.test(l.url) ? `<br><a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}`;
+}
+function drawResearchMap(list) {
+  if (!rmap) return;
+  if (Array.isArray(list)) rmap._list = list; list = rmap._list || [];
+  const placed = list.filter(l => l.lat);
+  rlayers.heat.setPoints(placed.map(l => [l.lat, l.lon, (l.stars / 5) * (rough(l) ? .5 : 1) * (l.hurried === 'yes' ? 1.3 : 1)]));
+  if ($('rHeat').checked) rlayers.heat.addTo(rmap); else rmap.removeLayer(rlayers.heat);
+  rlayers.pins.clearLayers();
+  const z = rmap.getZoom(), showRough = $('rRough').checked;
+  if (z >= 8 || !$('rHeat').checked) for (const l of placed) {
+    if (rough(l) && !showRough) continue;
+    const m = rough(l)
+      ? L.circleMarker([l.lat, l.lon], { radius: 7, color: starColor(l.stars), weight: 2, dashArray: '3 3', fill: true, fillOpacity: 0, bubblingMouseEvents: false })
+      : L.circleMarker([l.lat, l.lon], { radius: 4 + l.stars, color: '#111', weight: 1.5, fillColor: starColor(l.stars), fillOpacity: .95, bubblingMouseEvents: false });
+    m.bindPopup(leadPopup(l)).addTo(rlayers.pins);
+  }
+  rlayers.geo.clearLayers();
+  if (geoFilter?.kind === 'near') { L.circleMarker([geoFilter.lat, geoFilter.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#2196f3', fillOpacity: 1 }).addTo(rlayers.geo); if (geoFilter.mi < 1e6) L.circle([geoFilter.lat, geoFilter.lon], { radius: geoFilter.mi * 1609.34, color: '#2196f3', weight: 2, fill: false }).addTo(rlayers.geo); }
+  if (geoFilter?.kind === 'spot') L.circle([geoFilter.lat, geoFilter.lon], { radius: geoFilter.mi * 1609.34, color: '#e8c15a', weight: 2, fillOpacity: .1 }).addTo(rlayers.geo);
+  if (geoFilter?.kind === 'route') L.polyline([geoFilter.a, geoFilter.b], { color: '#e8c15a', weight: 3, dashArray: '8 6' }).addTo(rlayers.geo);
+}
+function fitResearch() {
+  if (!rmap) return; const fs = $('fState').value;
+  const pts = LEADS.filter(l => l.lat && (!fs || l.state === fs)).map(l => [l.lat, l.lon]);
+  if (fs && pts.length) rmap.fitBounds(pts, { padding: [20, 20], maxZoom: 10 }); else if (!fs) rmap.fitBounds(TN_BOUNDS);
+}
+
 async function loadLeads() {
   try { LEADS = await (await fetch('leads.json')).json(); } catch { LEADS = []; }
   const states = [...new Set(LEADS.map(l => l.state))].sort();
@@ -682,6 +784,7 @@ function showTab(t) {
   $('hunt').hidden = t !== 'hunt'; $('research').hidden = t !== 'research'; $('ask').hidden = t !== 'ask';
   $('tab-hunt').classList.toggle('on', t === 'hunt'); $('tab-research').classList.toggle('on', t === 'research'); $('tab-ask').classList.toggle('on', t === 'ask');
   if (t === 'hunt') setTimeout(() => map?.invalidateSize(), 50);
+  if (t === 'research') { initResearchMap(); setTimeout(() => { rmap.invalidateSize(); drawLeads(); }, 50); }
 }
 {
   $('tab-hunt').onclick = () => showTab('hunt');
@@ -699,12 +802,11 @@ function showTab(t) {
   $('showGaps').onchange = drawHunt; $('showLeads').onchange = drawHunt;
   $('saveArea').onclick = saveArea;
   ['q', 'fState', 'fType', 'fStars', 'fStatus', 'radius'].forEach(id => $(id).addEventListener('input', drawLeads));
-  $('near').onclick = () => { if (!here) { toast('Waiting for GPS.'); return; } geoFilter = { kind: 'near', lat: here.lat, lon: here.lon }; drawLeads(); };
-  $('route').onclick = () => {
-    showTab('hunt'); toast('Tap where you start on the map, then where you are going.');
-    const pts = []; const h = e => { pts.push([e.latlng.lat, e.latlng.lng]); if (pts.length === 2) { map.off('click', h); geoFilter = { kind: 'route', a: pts[0], b: pts[1] }; showTab('research'); drawLeads(); } };
-    map.on('click', h);
-  };
+  $('near').onclick = () => { if (!here) { toast('Waiting for GPS.'); return; } geoFilter = { kind: 'near', lat: here.lat, lon: here.lon }; drawLeads(); const mi = +$('radius').value; if (mi) rmap.fitBounds(L.latLng(here.lat, here.lon).toBounds(mi * 2 * 1609.34)); else rmap.setView([here.lat, here.lon], 8); };
+  $('route').onclick = () => { routePick = []; rlayers.geo.clearLayers(); $('rmap').scrollIntoView({ behavior: 'smooth', block: 'start' }); toast('Tap where you start on the map, then where you are going.'); };
+  $('rHeat').onchange = () => drawResearchMap(); $('rRough').onchange = () => drawResearchMap();
+  $('fState').addEventListener('change', fitResearch);
+  $('omHelp').onclick = organicHelp;
   window.addEventListener('online', () => $('net').textContent = ''); window.addEventListener('offline', () => $('net').textContent = 'No signal: saving on this phone');
   $('who').textContent = me ? me.name : '';
   $('help').onclick = () => dialog(`<h2>Help</h2>
