@@ -27,7 +27,8 @@ for r in csv.DictReader(open(os.path.join(base, 'data', 'camp_mentions.csv'))):
                 'date': f('date_start'), 'stars': int(f('stars') or 2), 'hurried': f('hurried_exit'), 'quote': f('quote')[:400],
                 'title': f('source_title'), 'page': f('source_volume_page'), 'url': f('source_url'),
                 'notes': f('notes')[:300] if f('source_type') != 'official_records' else '',
-                'lat': float(lat) if lat else None, 'lon': float(lon) if lon else None})
+                'lat': float(lat) if lat else None, 'lon': float(lon) if lon else None,
+                'checked': ('checked:' in f('notes').lower()) or (not (f('id').startswith('OR-') or 'auto-extracted' in f('notes').lower()) and 'snippet only' not in f('notes').lower())})
     g = geo.get(f('id')); p = prev.get(f('id'))
     if out[-1]['lat'] is None and g:
         out[-1].update({'lat': float(g['lat']), 'lon': float(g['lon']), 'geo': g['how'], 'geoAt': g['matched'], 'geoNote': g['note']})

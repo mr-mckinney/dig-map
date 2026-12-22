@@ -26,6 +26,13 @@ cols = [h for h in hdr if h != 'stars']   # the columns an incoming file must ha
 def key(r):
     p = re.sub(r'[^a-z0-9 ]', '', r['place_clue'].lower())
     return (r['state'].lower(), r['county'].lower(), ' '.join(p.split()[:4]), r['date_start'][:7])
+SPECIFIC = re.compile(r"(?:'s|’s)\s+(?:farm|house|mill|mills|place|plantation|ford|ferry|spring|springs|cross|tavern|church|store|bridge|landing|shop|gap)|\b(?:Mr|Mrs|Dr|Widow|Squire)\.?\s+[A-Z]|\b(?:farm|mill|mills|ford|ferry|spring|springs|church|cross[- ]?roads|crossroads|tavern|plantation|landing|bridge|gap|cave|furnace|blockhouse|depot|station|shoals)\b", re.I)
+def is_auto(r): return r['id'].startswith('OR-') or 'auto-extracted' in r['notes'].lower()
+def is_checked(r):
+    # checked = a Claude agent read the source and tied it to a place. Auto-extracted rows need an explicit 'checked:' note.
+    nl = r['notes'].lower()
+    if 'checked:' in nl: return True
+    return not is_auto(r) and 'snippet only' not in nl
 def stars(r):
     sc = {'high': 4, 'medium': 3, 'low': 2}.get(r['confidence'].lower(), 2)
     pc = r['place_clue']; q = r['quote']
@@ -35,7 +42,11 @@ def stars(r):
     if 'snippet only' in r['notes'].lower(): sc -= 1
     if 'auto-extracted' in r['notes'].lower(): sc -= 0.5
     if ' | also ' in r['notes'] or r['notes'].startswith('also '): sc += 1
-    return str(max(1, min(5, int(sc + 0.5))))
+    n = int(max(1, min(5, int(sc + 0.5))))
+    # Quality rule (README): unchecked leads are capped at 2 stars; 4-5 stars needs a specific named place.
+    if not is_checked(r): n = min(n, 2)
+    if n >= 4 and not SPECIFIC.search(pc): n = 3
+    return str(n)
 
 out = existing
 before = len(existing)

@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <header>
@@ -98,6 +98,7 @@
   <div class="bar wrap small">
     <label><input type="checkbox" id="rHeat" checked> Hotspots</label>
     <label><input type="checkbox" id="rRough" checked> Rough spots (dashed rings)</label>
+    <label><input type="checkbox" id="rUnchecked"> Show unchecked computer-read mentions</label>
   </div>
   <p id="rcount" class="muted"></p>
   <div id="leads"></div>
@@ -113,10 +114,10 @@
 
 <div id="dlg" class="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><div id="dlgBody"></div></div></div>
 
-<script src="config.js?v=19"></script>
+<script src="config.js?v=20"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
-<script type="module" src="app.js?v=19"></script>
+<script type="module" src="app.js?v=20"></script>
 </body>
 </html>

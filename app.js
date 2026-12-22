@@ -242,7 +242,10 @@ function initMap() {
   const esriPhoto = L.tileLayer(E('World_Imagery'), { maxNativeZoom: 19, maxZoom: 21, attribution: 'Esri, Maxar, Earthstar Geographics' });
   const esriRoads = L.tileLayer(E('Reference/World_Transportation'), { maxNativeZoom: 19, maxZoom: 21 });
   const esriNames = L.tileLayer(E('Reference/World_Boundaries_and_Places'), { maxNativeZoom: 19, maxZoom: 21 });
-  const photoUSGS = L.layerGroup([usgsPhoto, usgsRoads, usgsNames]);
+  // USGS aerial pictures stop at zoom 16 and get blurry when stretched; past that, Esri's sharper aerial takes over.
+  const sharpPhoto = L.tileLayer(E('World_Imagery'), { minZoom: 17, maxNativeZoom: 19, maxZoom: 21, attribution: 'Esri, Maxar, Earthstar Geographics' });
+  usgsPhoto.options.maxZoom = 16;
+  const photoUSGS = L.layerGroup([usgsPhoto, sharpPhoto, usgsRoads, usgsNames]);
   const photoEsri = L.layerGroup([esriPhoto, esriRoads, esriNames]);
   photoUSGS.addTo(map); water.addTo(map);
   const ctl = L.control.layers({ 'Aerial photo with roads': photoUSGS, 'Aerial photo (backup source)': photoEsri, 'Map with road names': topo }, { 'Creeks and rivers': water }, { collapsed: true }).addTo(map);
@@ -618,12 +621,12 @@ function pastNear() {
 
 // ---------- research ----------
 let LEADS = [];
-const TRUST = n => n >= 4 ? '<span class="trust strong">Strong lead</span>' : '<span class="trust verify">Verify this one yourself</span>';
+const TRUST = (n, l) => l && l.checked === false ? '<span class="trust verify">Unchecked: computer-read mention</span>' : n >= 4 ? '<span class="trust strong">Strong lead</span>' : '<span class="trust verify">Verify this one yourself</span>';
 const STAR = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 function leadHTML(l) {
   const st = store.data.leadStatus[l.id]?.status || 'not yet';
   return `<div class="lead"><h3>${esc(l.place || 'Unnamed place')}${l.county ? ', ' + esc(l.county) + ' County' : ''}, ${esc(l.state)}</h3>
-    <div><span class="stars" title="${l.stars} of 5">${STAR(l.stars)}</span> ${TRUST(l.stars)} <span class="pill">${esc(l.type)}</span>${l.hurried === 'yes' ? '<span class="pill">left in a hurry</span>' : ''}<span class="pill">${esc(l.date || 'date unknown')}</span></div>
+    <div><span class="stars" title="${l.stars} of 5">${STAR(l.stars)}</span> ${TRUST(l.stars, l)} <span class="pill">${esc(l.type)}</span>${l.hurried === 'yes' ? '<span class="pill">left in a hurry</span>' : ''}<span class="pill">${esc(l.date || 'date unknown')}</span></div>
     ${l.quote ? `<blockquote>${esc(l.quote)}</blockquote>` : ''}
     ${l.notes ? `<p class="muted">${esc(l.notes)}</p>` : ''}
     <p class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}${l.url && /^https:\/\//.test(l.url) ? ` <a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}</p>
@@ -634,7 +637,7 @@ let geoFilter = null; // {kind:'near'|'route', ...}
 function drawLeads() {
   if (!LEADS.length) return;
   const q = $('q').value.trim().toLowerCase(), fs = $('fState').value, ft = $('fType').value, fst = +$('fStars').value, fstat = $('fStatus').value;
-  const fstv = $('fStars').value; let list = LEADS.filter(l => (!fs || l.state === fs) && (!ft || l.type === ft) && (fstv === 'fit' ? (l.geo === 'fit' && l.prec !== 'town') : fstv === 'field' ? l.prec === 'field' : fst >= 0 ? l.stars >= fst : l.stars <= -fst) && (!fstat || (store.data.leadStatus[l.id]?.status || 'not yet') === fstat) && (!q || (l.place + ' ' + l.quote + ' ' + l.title + ' ' + l.county).toLowerCase().includes(q)));
+  const fstv = $('fStars').value, showUn = $('rUnchecked')?.checked; let list = LEADS.filter(l => (showUn || l.checked !== false) && (!fs || l.state === fs) && (!ft || l.type === ft) && (fstv === 'fit' ? (l.geo === 'fit' && l.prec !== 'town') : fstv === 'field' ? l.prec === 'field' : fst >= 0 ? l.stars >= fst : l.stars <= -fst) && (!fstat || (store.data.leadStatus[l.id]?.status || 'not yet') === fstat) && (!q || (l.place + ' ' + l.quote + ' ' + l.title + ' ' + l.county).toLowerCase().includes(q)));
   list.forEach(l => l.dist = null);
   const all = list;
   if (geoFilter) {
@@ -649,7 +652,7 @@ function drawLeads() {
   drawResearchMap(geoFilter ? list : all);
   const shown = list.slice(0, 200), unplaced = all.filter(l => !l.lat).length;
   const what = !geoFilter ? '' : geoFilter.kind === 'spot' ? ' around the spot you tapped' : geoFilter.kind === 'near' ? (geoFilter.mi < 1e6 ? ` within ${geoFilter.mi} miles of you` : ', closest to you first') : ' along your line';
-  $('rcount').innerHTML = `${list.length} leads${what}${list.length > 200 ? ', showing the first 200' : ''}.${geoFilter ? ' <button id="clearGeo" class="small">Show all leads</button>' : ` ${unplaced} of these have no map spot yet, so they're in the list but not on the map.`}`;
+  $('rcount').innerHTML = `${list.length} lead${list.length === 1 ? '' : 's'}${what}${list.length > 200 ? ', showing the first 200' : ''}.${geoFilter ? ' <button id="clearGeo" class="small">Show all leads</button>' : ` ${unplaced} of these have no map spot yet, so they're in the list but not on the map.`}`;
   if ($('clearGeo')) $('clearGeo').onclick = () => { geoFilter = null; drawLeads(); };
   $('leads').innerHTML = shown.map(leadHTML).join('');
   $('leads').querySelectorAll('[data-show]').forEach(b => b.onclick = () => { const l = LEADS.find(x => x.id === b.dataset.show); if (!l) return; rmap.setView([l.lat, l.lon], rough(l) ? 10 : 13); L.popup().setLatLng([l.lat, l.lon]).setContent(leadPopup(l)).openOn(rmap); $('rmap').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
@@ -719,10 +722,11 @@ const HeatLayer = L.Layer.extend({
 function initResearchMap() {
   if (rmap) return;
   rmap = L.map('rmap', { zoomControl: true, maxZoom: 19, preferCanvas: true }).fitBounds(TN_BOUNDS);
-  const topo = L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 19, attribution: 'USGS The National Map' });
+  const topo = L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 16, attribution: 'USGS The National Map' });
+  const topoClose = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { minZoom: 17, maxZoom: 19, attribution: 'Esri' });
   const street = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' });
   const photo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri, Maxar' });
-  topo.addTo(rmap);
+  topo.addTo(rmap); topoClose.addTo(rmap);
   let ok = 0, bad = 0; topo.on('tileload', () => ok++); topo.on('tileerror', () => { if (++bad >= 3 && !ok && rmap.hasLayer(topo)) { rmap.removeLayer(topo); street.addTo(rmap); } });
   L.control.layers({ 'Map with roads and towns': topo, 'Street map (backup source)': street, 'Aerial photo': photo }, {}, { collapsed: true }).addTo(rmap);
   rlayers.heat = new HeatLayer([]);
@@ -738,7 +742,7 @@ function initResearchMap() {
   });
 }
 function leadPopup(l) {
-  return `<b>${esc((l.place || 'Unnamed place').slice(0, 120))}</b><br><span class="stars">${STAR(l.stars)}</span> ${TRUST(l.stars)}<br>${esc(l.type)}${l.date ? ', ' + esc(l.date) : ''}<br><span class="muted">${esc(geoLabel(l))}</span>${fitHTML(l)}<br><span class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}</span>${l.url && /^https:\/\//.test(l.url) ? `<br><a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}`;
+  return `<b>${esc((l.place || 'Unnamed place').slice(0, 120))}</b><br><span class="stars">${STAR(l.stars)}</span> ${TRUST(l.stars, l)}<br>${esc(l.type)}${l.date ? ', ' + esc(l.date) : ''}<br><span class="muted">${esc(geoLabel(l))}</span>${fitHTML(l)}<br><span class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}</span>${l.url && /^https:\/\//.test(l.url) ? `<br><a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}`;
 }
 function drawResearchMap(list) {
   if (!rmap) return;
@@ -848,7 +852,7 @@ function showTab(t) {
   ['q', 'fState', 'fType', 'fStars', 'fStatus', 'radius'].forEach(id => $(id).addEventListener('input', drawLeads));
   $('near').onclick = () => { if (!here) { toast('Waiting for GPS.'); return; } geoFilter = { kind: 'near', lat: here.lat, lon: here.lon }; drawLeads(); const mi = +$('radius').value; if (mi) rmap.fitBounds(L.latLng(here.lat, here.lon).toBounds(mi * 2 * 1609.34)); else rmap.setView([here.lat, here.lon], 8); };
   $('route').onclick = () => { routePick = []; rlayers.geo.clearLayers(); $('rmap').scrollIntoView({ behavior: 'smooth', block: 'start' }); toast('Tap where you start on the map, then where you are going.'); };
-  $('rHeat').onchange = () => drawResearchMap(); $('rRough').onchange = () => drawResearchMap();
+  $('rHeat').onchange = () => drawResearchMap(); $('rUnchecked').onchange = drawLeads; $('rRough').onchange = () => drawResearchMap();
   $('fState').addEventListener('change', fitResearch);
   $('omHelp').onclick = organicHelp;
   window.addEventListener('online', () => $('net').textContent = ''); window.addEventListener('offline', () => $('net').textContent = 'No signal: saving on this phone');
