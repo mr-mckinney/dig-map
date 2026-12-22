@@ -136,7 +136,11 @@ Mac approved all of the UI work below and handed it to Julie's Duet (Mac's Duet 
 
 **Worth knowing:** the `initial` flag on `digmap:data` is false even for the first load (`store.ready` turns true before the first data arrives), so `finds.js` works out the first load itself.
 
-**Open, for whoever has `app.js`:** `put()` only reaches the family's database once it has connected. Anything saved before that, such as right after opening with a weak signal, stays on that phone. `finds.js` now keeps finds and photos made in the Dug dialog and sends them once connected, but **notes, walks, ground reports and past finds saved in that gap are still not sent**. Also, "Back up everything" holds only photos from the last 30 days.
+**Fixed Dec 22 (v29): saves made before the shared map connects.** `put()` only reached the family's database once it had connected, so notes, walks, ground reports, new places and past finds saved just after opening with a weak signal stayed on that phone. Now every such save waits in the phone's own IndexedDB (`digmap-waiting`) and goes up once connected, or when the signal comes back (`waitFor()`, `sendWaiting()`). Each is compared with the shared copy first: written-once items are skipped if already there, and a newer shared copy wins. Photos stay with `finds.js`.
+- **Things stranded by older versions:** once per phone, `findStranded()` compares the phone's own old copy with the shared map and lists that person's notes, walks, ground reports and finds that never arrived. It **asks before sending** ("Send them", "Later", "They were just practice"), because the old copy can't tell a stranded note from a practice one. Items that had arrived and were removed since are left out. Limit: an older version could overwrite that copy on its next save, so some old items may already be gone. Changed ratings and statuses from before v29 are not recovered.
+- A ground report saved before its place had loaded could have replaced the shared place with a nameless one. It no longer touches the place until it has loaded.
+- Tested only against a made-up shared map, never the family's.
+- Still open: "Back up everything" holds only photos from the last 30 days.
 
 **Practice page:** `tools/preview.html` opens the app with made-up finds and GPS. It can't reach the family's data or the phone's own copy. Add `?phone` for 400 pixels wide, `?empty` for no finds, `?duane` for finds coming in from a second phone.
 

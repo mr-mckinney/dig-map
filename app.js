@@ -35,17 +35,20 @@ let me = LS.get('me', null); // {id,name,color,swingIn,kinds}
 // ---------- storage layer (Firestore or local fallback) ----------
 const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, notes: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {}, events: {}, modelLog: {}, chatLeads: {}, chats: {}, owners: {}, photos: {} }, listeners: [] };
 let fb = null;
+let connecting = false;
 async function initStore() {
   const cfg = window.DIGMAP_CONFIG?.firebase;
   const code = familyCode();
-  if (cfg && code) {
+  if (cfg && code && !fb && !connecting) {
+    connecting = true;
+    await Promise.race([keepOldLocal(), new Promise(r => setTimeout(r, 3000))]);
     try {
       const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
       const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
       const app = appMod.initializeApp(cfg);
       const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }, window.DIGMAP_CONFIG.databaseId || '(default)');
       fb = { fs, db, code };
-      store.mode = 'shared';
+      store.mode = 'shared'; setTimeout(sendWaiting, 1000); setTimeout(findStranded, 6000);
       for (const col of Object.keys(store.data)) {
         // Photos are big: only the last 30 days sync by themselves. Older ones load when opened (DigMap.fetchDoc).
         const ref = fs.collection(db, 'families', code, col);
@@ -59,8 +62,10 @@ async function initStore() {
         }, err => syncError(err));
       }
     } catch (e) { console.warn('Shared data off', e); store.mode = 'local'; }
+    connecting = false;
   }
   if (store.mode === 'local') {
+    store.fromPhone = true; // holds this phone's own copy, so it says nothing about what the shared map has
     store.data = { ...store.data, ...LS.get('localdata', {}) }; // older saves may lack newer collections
     changed();
   }
@@ -79,6 +84,93 @@ function mergeOldPeople() {
   }
   if (me && !FAMILY.some(f => f.id === me.id)) { const fam = FAMILY.find(f => f.name.toLowerCase() === (me.name || '').toLowerCase()); if (fam) { me = { ...me, id: fam.id, name: fam.name }; LS.set('me', me); } }
 }
+
+// ---------- saves made before the shared map connects ----------
+// Until Firestore is running, a save would only stay on this phone. Such saves wait in IndexedDB ('digmap-waiting') and go up once
+// connected. Each one is compared with the shared copy first, so nothing is doubled and a newer shared copy is never overwritten.
+// Photos are left to finds.js, which keeps its own.
+const ONCE = ['finds', 'notes', 'tracks', 'hunts', 'events', 'chatLeads']; // written once: if the shared map has it, it's done
+let waitDb = null, sending = false;
+function waitBox(mode, fn) {
+  waitDb ||= new Promise((ok, no) => {
+    const r = indexedDB.open('digmap-waiting', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('saves', { keyPath: 'k' }); r.result.createObjectStore('old'); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+  return waitDb.then(db => new Promise((ok, no) => { const t = db.transaction(['saves', 'old'], mode), q = fn(t); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => no(t.error); }));
+}
+function waitFor(col, id, doc) { // doc null means it was removed
+  if (fb || col === 'photos' || !window.DIGMAP_CONFIG?.firebase || !familyCode()) return;
+  waitBox('readwrite', t => t.objectStore('saves').put({ k: col + '/' + id, col, id, doc, at: Date.now() })).catch(e => console.warn('Could not keep a save', e));
+}
+async function sendWaiting() {
+  if (!fb || sending) return; sending = true;
+  let left = false;
+  try {
+    const all = await waitBox('readonly', t => t.objectStore('saves').getAll()) || [];
+    for (const w of all.sort((a, b) => a.at - b.at)) {
+      try {
+        const ref = fb.fs.doc(fb.db, 'families', fb.code, w.col, w.id), snap = await fb.fs.getDocFromServer(ref), has = snap.exists() ? snap.data() : null;
+        if (!w.doc) { if (has) await fb.fs.deleteDoc(ref); }
+        else if (!has) await fb.fs.setDoc(ref, w.doc);
+        else if (!ONCE.includes(w.col) && !((has.edited || has.at || 0) > w.at)) await fb.fs.setDoc(ref, { ...has, ...w.doc });
+        await waitBox('readwrite', t => { const o = t.objectStore('saves'), g = o.get(w.k); g.onsuccess = () => { if (g.result?.at === w.at) o.delete(w.k); }; });
+      } catch (e) { left = true; if (e?.code && e.code !== 'unavailable') console.warn('Still waiting to send', w.k, e.code); }
+    }
+  } catch (e) { console.warn(e); }
+  sending = false;
+  if (left) setTimeout(sendWaiting, 30000);
+}
+// Older versions lost track of such saves. Once per phone, look through its own old copy for things that never reached the shared
+// map and ask before sending, because the copy can't always tell a stranded note from a practice one.
+async function keepOldLocal() {
+  if (LS.get('strandedDone', false)) return;
+  try {
+    if (await waitBox('readonly', t => t.objectStore('old').get('local'))) return;
+    const { photos, ...old } = LS.get('localdata', {});
+    if (Object.keys(old).length) await waitBox('readwrite', t => t.objectStore('old').put(old, 'local')); else LS.set('strandedDone', true);
+  } catch (e) { console.warn(e); }
+}
+const madeAt = id => parseInt(String(id).slice(0, -6), 36) || 0; // uid() starts with the time it was made
+async function findStranded() {
+  if (!fb || !me || LS.get('strandedDone', false)) return;
+  let old; try { old = await waitBox('readonly', t => t.objectStore('old').get('local')); } catch { return; }
+  const done = () => { LS.set('strandedDone', true); waitBox('readwrite', t => t.objectStore('old').delete('local')).catch(() => {}); };
+  if (!old) return;
+  const seen = {}, onMap = async (col, id) => seen[col + '/' + id] ??= (!store.fromPhone && !!store.data[col]?.[id]) || (await fb.fs.getDocFromServer(fb.fs.doc(fb.db, 'families', fb.code, col, id))).exists();
+  const send = [], n = {}, add = (col, id, d, what) => { send.push([col, id, d]); if (what) n[what] = (n[what] || 0) + 1; };
+  try {
+    const waiting = new Set((await waitBox('readonly', t => t.objectStore('saves').getAllKeys())) || []);
+    const events = Object.entries(old.events || {}).filter(([, e]) => e.by === me.id), needPlace = new Set();
+    for (const [col, what] of [['notes', 'note'], ['tracks', 'walk'], ['hunts', 'ground report'], ['finds', 'find']]) for (const [id, d] of Object.entries(old[col] || {})) {
+      if (d.by !== me.id || waiting.has(col + '/' + id) || await onMap(col, id)) continue;
+      // Every save also wrote a log entry. If the log entry did reach the shared map, so did this, and someone removed it since.
+      const near = events.filter(([, e]) => Math.abs(e.at - madeAt(id)) < 15000); let sent = false;
+      for (const [eid] of near) if (await onMap('events', eid)) sent = true;
+      if (sent) continue;
+      add(col, id, d, d.past ? 'past find' : what); near.forEach(([eid, e]) => add('events', eid, e)); if (d.place) needPlace.add(d.place);
+    }
+    for (const id of needPlace) if (old.places?.[id]?.name && !await onMap('places', id)) add('places', id, old.places[id]);
+  } catch { setTimeout(findStranded, 60000); return; } // no signal: look again later
+  if (!send.length) { done(); return; }
+  const list = Object.entries(n).map(([w, k]) => `${k} ${w}${k === 1 ? '' : 's'}`).join(', ');
+  const ask = () => {
+    if (!$('dlg').hidden || sheetsOpen().length || findCard()) { setTimeout(ask, 5000); return; }
+    dialog(`<h2>Not on the shared map yet</h2><p>This phone has things you saved that never reached the family's map: <b>${esc(list)}</b>.</p><p>Send them now?</p>
+      <div class="row"><button id="stLater">Later</button><button id="stSend" class="brass">Send them</button></div>
+      <p><button id="stDrop" class="wide">They were just practice, leave them out</button></p>`, () => {
+      $('stLater').onclick = close; $('stDrop').onclick = () => { done(); close(); };
+      $('stSend').onclick = async () => {
+        close();
+        await waitBox('readwrite', t => { for (const [col, id, d] of send) t.objectStore('saves').put({ k: col + '/' + id, col, id, doc: d, at: madeAt(id) || d.at || 0 }); });
+        done(); for (const [col, id, d] of send) store.data[col][id] ??= d;
+        changed(); sendWaiting(); toast('Sending them to the shared map');
+      };
+    });
+  };
+  ask();
+}
+window.addEventListener('online', () => { if (!familyCode()) return; if (fb) sendWaiting(); else if (store.ready) initStore(); });
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 // ---------- hooks for finds.js (Julie's Duet builds the real-find features there) ----------
 // Events (window 'digmap:<name>', detail as shown): data {col,id,type,doc,fromServer,initial}; dug-dialog {body};
@@ -107,8 +199,9 @@ function syncError(e) {
 function saveLocal() { const { photos, ...rest } = store.data; LS.set('localdata', rest); }
 function put(col, id, obj) {
   // Save on this phone right away; send to the shared map in the background.
+  if (col === 'places') obj = { ...obj, edited: Date.now() };
   store.data[col][id] = obj;
-  saveLocal();
+  saveLocal(); waitFor(col, id, obj);
   changed();
   if (fb) {
     let done = false;
@@ -120,7 +213,7 @@ function put(col, id, obj) {
   return Promise.resolve();
 }
 async function del(col, id) {
-  delete store.data[col][id];
+  delete store.data[col][id]; waitFor(col, id, null);
   if (fb) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'families', fb.code, col, id)).catch(() => {});
   else saveLocal();
   changed();
@@ -939,7 +1032,8 @@ function groundReport() {
     $('gc').onclick = close;
     $('gs').onclick = async () => {
       await put('hunts', uid(), { place, day: dayOf(Date.now()), at: Date.now(), by: me?.id || '', byName: me?.name || '', ...ans, enjoy: ans.enjoy ? ans.enjoy.length : null, enjoyWhy: $('ge').value.trim(), note: $('gn').value.trim() });
-      if (ans.rating) await put('places', place, { ...p, rating: ans.rating, status: 'hunted' });
+      const now = store.data.places[place]; // skip until the place itself has loaded, or its name would be lost
+      if (ans.rating && now?.name) await put('places', place, { ...now, rating: ans.rating, status: 'hunted' });
       logEvent('ground_report', { ...ans });
       close(); toast('Ground report saved');
     };
@@ -1311,7 +1405,8 @@ function showTab(t) {
   if (t === 'research') { const first = !rmap; initResearchMap(); setTimeout(() => { rmap.invalidateSize(); if (first) rmap.fitBounds(TN_BOUNDS); drawLeads(); }, 50); }
 }
 // The bars' heights, so the GPS look can run the map underneath them.
-new ResizeObserver(() => { const r = document.documentElement.style; r.setProperty('--hdr', $('topbar').offsetHeight + 'px'); r.setProperty('--nav', $('tabs').offsetHeight + 'px'); }).observe($('topbar'));
+const barSizes = new ResizeObserver(() => { const r = document.documentElement.style; r.setProperty('--hdr', $('topbar').offsetHeight + 'px'); r.setProperty('--nav', $('tabs').offsetHeight + 'px'); r.setProperty('--tally', $('tallyStrip').offsetHeight + 'px'); });
+['topbar', 'tallyStrip'].forEach(id => barSizes.observe($(id)));
 {
   $('tab-hunt').onclick = () => showTab('hunt');
   $('tab-research').onclick = () => showTab('research');

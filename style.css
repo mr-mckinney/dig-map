@@ -39,7 +39,7 @@ main>section{position:absolute;inset:0}
 #tallyStrip{position:absolute;top:var(--ot);left:0;right:0;z-index:6}
 #tallyStrip:empty{display:none}
 .leaflet-top{top:var(--ot)}.leaflet-bottom{bottom:var(--ob)}
-#tallyStrip:not(:empty):not([hidden])~#map .leaflet-top{top:calc(var(--ot) + 40px)}
+#map .leaflet-top{top:calc(var(--ot) + var(--tally,0px))}#map .pinbanner{top:calc(var(--ot) + var(--tally,0px) + 10px)}
 .fabs{position:absolute;left:10px;right:10px;bottom:calc(var(--ob) + 34px);z-index:5;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none;max-width:560px;margin:0 auto}
 .fab{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:7px;min-height:52px;padding:8px 14px;border-radius:28px;font-weight:700;font-size:16px;line-height:1.15;white-space:nowrap;background:var(--float);color:var(--float-ink);border:var(--bw) solid var(--float-line);box-shadow:var(--shadow)}
 .fab.main{min-height:66px;padding:10px 26px;font-size:22px;border-radius:36px;background:var(--brass);color:var(--on-brass);border-color:var(--on-brass)}
