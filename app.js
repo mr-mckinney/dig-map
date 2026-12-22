@@ -8,6 +8,15 @@ const CATS = ['Button','Bullet','Plate/buckle','Coin','Relic','Bottle/glass','Bi
 const METALS = ['Iron','Brass/copper','Lead','Silver','Other'];
 const CAT_METAL = {Button:'Brass/copper',Bullet:'Lead','Plate/buckle':'Brass/copper','Big iron':'Iron',Coin:'',Trash:''};
 const COLORS = ['#e8c15a','#4fc3f7','#f06292','#81c784','#ffb74d','#ba68c8'];
+const FAMILY = [
+  { id: 'deborah', name: 'Deborah', color: '#e8c15a' },
+  { id: 'kyle', name: 'Kyle', color: '#4fc3f7' },
+  { id: 'julie', name: 'Julie', color: '#f06292' },
+  { id: 'duane', name: 'Duane', color: '#81c784' },
+  { id: 'michael', name: 'Michael', color: '#ffb74d' }
+];
+const COLOR_NAMES = ['Gold', 'Blue', 'Pink', 'Green', 'Orange', 'Purple'];
+function profile(id) { const f = FAMILY.find(x => x.id === id); return f ? { ...f, ...(store.data.people[id] || {}) } : null; }
 const STATUS = ['not yet','asked','denied','hunted','skip'];
 const STATUS_LABEL = {'not yet':'Not yet','asked':'Asked permission','denied':'Permission denied','hunted':'Hunted','skip':'Skip'};
 
@@ -53,6 +62,19 @@ async function initStore() {
     changed();
   }
   store.ready = true;
+  setTimeout(mergeOldPeople, 4000);
+}
+// Earlier test versions made people with random ids. Move their paths and finds to the matching family profile.
+function mergeOldPeople() {
+  for (const [oid, q] of Object.entries(store.data.people)) {
+    if (FAMILY.some(f => f.id === oid)) continue;
+    const fam = FAMILY.find(f => f.name.toLowerCase() === (q.name || '').trim().toLowerCase());
+    if (!fam) continue;
+    for (const col of ['finds', 'tracks', 'hunts']) for (const [id, d] of Object.entries(store.data[col])) if (d.by === oid) put(col, id, { ...d, by: fam.id, byName: fam.name });
+    if (!store.data.people[fam.id]) put('people', fam.id, { ...fam, swingIn: q.swingIn, color: q.color || fam.color });
+    del('people', oid);
+  }
+  if (me && !FAMILY.some(f => f.id === me.id)) { const fam = FAMILY.find(f => f.name.toLowerCase() === (me.name || '').toLowerCase()); if (fam) { me = { ...me, id: fam.id, name: fam.name }; LS.set('me', me); } }
 }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 function syncNote(msg) { const n = $('net'); if (n) n.textContent = msg; }
@@ -139,9 +161,9 @@ function firstRun(force) {
       <p><b>Research:</b> a list of likely Civil War camps and old places to hunt, each with the old letter or report it came from.</p>
       <p>Setting it up takes about 10 minutes. You will need:</p>
       <p>1. A <b>tape measure</b> and your <b>detector</b>.<br>2. Wi-Fi or signal, to download one free app.</p>`,
-    () => `<h2>Who are you?</h2>
-      <label class="field"><span>Your name</span><input id="nm" type="text" autocomplete="name" value="${esc(cur.name || '')}"></label>
-      <label class="field"><span>Your color on the map</span><select id="cl">${COLORS.map((c, i) => `<option value="${c}"${cur.color === c ? ' selected' : ''}>${['Gold', 'Blue', 'Pink', 'Green', 'Orange', 'Purple'][i]}</option>`).join('')}</select></label>`,
+    () => `<h2>Who are you?</h2><p>Tap your name.</p>
+      <div class="grid2">${FAMILY.map(f => `<button data-who="${f.id}"${cur.id === f.id ? ' class="brass"' : ''}>${esc(f.name)}</button>`).join('')}</div>
+      <label class="field" style="margin-top:14px"><span>Your color on the map</span><select id="cl">${COLORS.map((c, i) => `<option value="${c}"${cur.color === c ? ' selected' : ''}>${COLOR_NAMES[i]}</option>`).join('')}</select></label>`,
     () => `<h2>Measure your swing</h2>
       <p>The map colors in the ground you have covered, so it needs to know how wide you sweep.</p>
       <p>1. Hold your detector and swing it the way you normally do.<br>2. Have someone measure, with the tape, from the far left edge of the coil to the far right edge.</p>
@@ -175,14 +197,16 @@ function firstRun(force) {
       const upd = () => { $('tn').disabled = must.some(x => !x.checked); };
       must.forEach(x => x.onchange = upd); upd();
       if (i) $('tb').onclick = () => { i--; show(); };
+      b.querySelectorAll('[data-who]').forEach(x => x.onclick = () => {
+        const pr = profile(x.dataset.who); Object.assign(cur, { id: pr.id, name: pr.name, color: pr.color, swingIn: pr.swingIn || cur.swingIn, kinds: pr.kinds || cur.kinds });
+        b.querySelectorAll('[data-who]').forEach(y => y.classList.toggle('brass', y === x)); $('cl').value = cur.color;
+      });
       $('tn').onclick = () => {
-        if ($('nm')) { const n = $('nm').value.trim(); if (!n) { $('nm').focus(); return; } cur.name = n; cur.color = $('cl').value; }
+        if (b.querySelector('[data-who]')) { if (!cur.id || !FAMILY.some(f => f.id === cur.id)) { toast('Tap your name first.'); return; } cur.color = $('cl').value; }
         if ($('sw')) { const w = +$('sw').value; if (!(w >= 6 && w <= 120)) { $('sw').focus(); toast('Enter your swing in inches, for example 36.'); return; } cur.swingIn = w; }
         const kinds = [...b.querySelectorAll('[data-kind]')]; if (kinds.length) cur.kinds = kinds.filter(k => k.checked).map(k => k.dataset.kind);
         if (i === screens.length - 1) {
-          // Same name already on the family map (new phone)? Use that person instead of making a duplicate.
-          const same = Object.entries(store.data.people).find(([, q]) => (q.name || '').trim().toLowerCase() === cur.name.toLowerCase());
-          cur.id = cur.id || (same ? same[0] : uid()); LS.set('me', cur); LS.set('tourDone', true); put('people', cur.id, cur);
+          LS.set('me', cur); LS.set('tourDone', true); put('people', cur.id, cur);
           me = cur; close(); $('who').textContent = cur.name; toast('All set'); return;
         }
         i++; show();
