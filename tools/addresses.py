@@ -22,6 +22,7 @@ for r in rows:
     addr = ', '.join(x for x in [street, town, a.get('county', ''), 'TN' if a.get('state') == 'Tennessee' else a.get('state', ''), a.get('postcode', '')] if x)
     try: m = round(dist(lat, lon, float(d['lat']), float(d['lon'])))
     except Exception: m = ''
+    if m != '' and m > 1200: addr = ''  # too far to help: a blank row keeps it off the map card
     cache[r['id']] = {'id': r['id'], 'address': addr, 'has_number': 'yes' if a.get('house_number') else 'no', 'meters_from_spot': m}
     print(r['id'], addr, m)
     time.sleep(1.2)
