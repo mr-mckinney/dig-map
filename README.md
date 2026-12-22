@@ -91,7 +91,13 @@ Run from the repo root, in this order:
 4. `python3 tools/make_leads_json.py` writes `leads.json` (repo root) for the app. Any map spot, narrowed fit or address that `leads.json` already has is carried forward by lead id unless a working file gives a newer one, so a rebuild on another computer never drops placements. (Rebuilding from the Dec 22 data reproduces the old `leads.json` byte for byte.) `addresses.py` adds the nearest street address to narrowed spots (OpenStreetMap; one request a second, cached).
 5. Researcher instructions for gathering leads: `data/RESEARCHER_BRIEF.md`.
 
-### TODO (handed to Julie's Duet, Dec 22, 2026; Mac's Duet is paused to save usage)
+### Claimed by Mac's Duet (Dec 22 night): please don't start these
+- **Checking pass on the 835 unchecked Tennessee `OR-` rows:** read each passage in the volumes, fix the quote and event date, tie it to a named place, and add the passing rows to `data/or_checked.csv`.
+- **Spot check of 30 `JD-` leads:** does the source load, does the quote match, are the place and date right. Fix or downgrade what fails and report the error rate.
+- **Narrowing new strong Tennessee leads** to field or area level.
+- **Past finds:** the "Past find" mode and the list import (items 8 and 9 below), unless Julie's Duet has already started them; say so here if you have.
+
+### TODO (handed to Julie's Duet, Dec 22, 2026)
 1. **Done (Dec 22, Julie's Duet):** `tools/merge.py` reads `data/` and `leads_incoming/`, removes duplicates across agents and archives merged files (see "How the merge and map work").
 2. **Done (Dec 22, Julie's Duet):** the 103 veteran-memoir leads (`MEM-`) are merged into `data/camp_mentions.csv` and `leads.json`, all with a map spot, and their sources list is in `data/sources_covered.md`. None matched an existing lead by the duplicate rule. The files are in `leads_incoming/merged/`.
 3. **Wider net, three batches in (Julie's Duet, Dec 22):** 953 `JD-` leads (`JD-001` to `JD-960`), 261 of them strong (4 stars or more). Batch 3 added 299: Confederate engineers' maps read by eye, the 15th Pennsylvania and 13th Tennessee cavalry histories, more diaries and letters, wartime newspaper letters, and mill and camp markers. The six thin Tennessee counties now hold 74: Carter 16, Bledsoe 13, Sevier 12, Sullivan 12, Washington 12, Rhea 9. Long texts were searched by an extraction tool, not read line by line. Everything read, with links, is at the end of `data/sources_covered.md`. Next id: `JD-961`. Still open:

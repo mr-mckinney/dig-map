@@ -1,3 +1,5 @@
 # Working folders for tools/ (GNIS downloads and geocode output); not kept in the repo
 geo/
+geo
 __pycache__/
+fieldfit/
