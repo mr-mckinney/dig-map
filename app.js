@@ -33,7 +33,7 @@ function familyCode() {
 let me = LS.get('me', null); // {id,name,color,swingIn,kinds}
 
 // ---------- storage layer (Firestore or local fallback) ----------
-const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {} }, listeners: [] };
+const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {}, events: {}, modelLog: {} }, listeners: [] };
 let fb = null;
 async function initStore() {
   const cfg = window.DIGMAP_CONFIG?.firebase;
@@ -43,7 +43,7 @@ async function initStore() {
       const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
       const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
       const app = appMod.initializeApp(cfg);
-      const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
+      const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }, window.DIGMAP_CONFIG.databaseId || '(default)');
       fb = { fs, db, code };
       store.mode = 'shared';
       for (const col of Object.keys(store.data)) {
@@ -77,6 +77,11 @@ function mergeOldPeople() {
   if (me && !FAMILY.some(f => f.id === me.id)) { const fam = FAMILY.find(f => f.name.toLowerCase() === (me.name || '').toLowerCase()); if (fam) { me = { ...me, id: fam.id, name: fam.name }; LS.set('me', me); } }
 }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+// Every action is logged with who and when, so the daily check can learn from it.
+function logEvent(type, detail) {
+  const id = Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+  put('events', id, { type, detail: detail || {}, at: Date.now(), day: dayOf(Date.now()), by: me?.id || '', byName: me?.name || '', place: currentPlace() || '' });
+}
 function syncNote(msg) { const n = $('net'); if (n) n.textContent = msg; }
 let syncErrShown = false;
 function syncError(e) {
@@ -207,7 +212,7 @@ function firstRun(force) {
         const kinds = [...b.querySelectorAll('[data-kind]')]; if (kinds.length) cur.kinds = kinds.filter(k => k.checked).map(k => k.dataset.kind);
         if (i === screens.length - 1) {
           LS.set('me', cur); LS.set('tourDone', true); put('people', cur.id, cur);
-          me = cur; close(); $('who').textContent = cur.name; toast('All set'); return;
+          me = cur; logEvent('tour_done', { kinds: cur.kinds, swingIn: cur.swingIn }); close(); $('who').textContent = cur.name; toast('All set'); return;
         }
         i++; show();
       };
@@ -343,7 +348,7 @@ function newPlace(cb) {
       const name = $('pn').value.trim(); if (!name) return;
       const id = uid(); const c = here ? [here.lat, here.lon] : (map ? [map.getCenter().lat, map.getCenter().lng] : null);
       await put('places', id, { name, center: c, created: Date.now(), status: 'hunted', notes: '', settings: [] });
-      LS.set('place', id); close(); placeOptions(); cb?.();
+      LS.set('place', id); logEvent('new_place', { name }); close(); placeOptions(); cb?.();
     };
   });
 }
@@ -364,7 +369,7 @@ function dug() {
     b.querySelectorAll('[data-c]').forEach(btn => btn.onclick = async () => {
       const cat = btn.dataset.c;
       const f = { place, cat, metal: $('dm').value || CAT_METAL[cat] || '', depth: +$('dd').value || null, note: $('dn').value.trim(), lat: pos.lat, lon: pos.lon, acc: pos.acc, at: Date.now(), by: me?.id || '', byName: me?.name || '', source: 'app' };
-      await put('finds', uid(), f); close(); toast(cat + ' saved');
+      await put('finds', uid(), f); logEvent('dug', { cat, metal: f.metal, lat: f.lat, lon: f.lon }); close(); toast(cat + ' saved');
     });
   });
 }
@@ -413,7 +418,7 @@ async function upload(file) {
       nF++;
     }
   }
-  toast(`Added ${nT} path${nT === 1 ? '' : 's'} and ${nF} find${nF === 1 ? '' : 's'}`);
+  logEvent('upload', { paths: nT, finds: nF, file: file.name }); toast(`Added ${nT} path${nT === 1 ? '' : 's'} and ${nF} find${nF === 1 ? '' : 's'}`);
 }
 function dayOf(t) { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
@@ -467,7 +472,7 @@ function drawPlaceBox(place) {
     <p><b>Past hunts shown on the map</b> (untick to hide)</p>
     ${Object.values(hunts).sort((a, b) => b.day.localeCompare(a.day)).map(h => `<label class="step" style="font-size:16px;margin:6px 0"><input type="checkbox" data-h="${esc(h.day + '|' + h.by)}"${hidden.has(h.day + '|' + h.by) ? '' : ' checked'}><span>${esc(h.day)}, ${esc(h.byName)}</span></label>`).join('') || '<p class="muted">No hunts yet.</p>'}
     <div class="row"><button id="psave" class="brass">Save</button><button id="pback">Back up everything</button></div>`;
-  $('psave').onclick = async () => { await put('places', place, { ...p, status: $('pst').value, rating: $('prt').value, notes: $('pset').value }); toast('Saved'); };
+  $('psave').onclick = async () => { await put('places', place, { ...p, status: $('pst').value, rating: $('prt').value, notes: $('pset').value }); logEvent('place_saved', { status: $('pst').value, rating: $('prt').value }); toast('Saved'); };
   $('placeInfo').querySelectorAll('[data-h]').forEach(x => x.onchange = () => { x.checked ? hidden.delete(x.dataset.h) : hidden.add(x.dataset.h); LS.set('hiddenHunts', [...hidden]); drawHunt(); });
   $('pback').onclick = backup;
 }
@@ -523,6 +528,7 @@ function groundReport() {
     $('gs').onclick = async () => {
       await put('hunts', uid(), { place, day: dayOf(Date.now()), at: Date.now(), by: me?.id || '', byName: me?.name || '', ...ans, enjoy: ans.enjoy ? ans.enjoy.length : null, enjoyWhy: $('ge').value.trim(), note: $('gn').value.trim() });
       if (ans.rating) await put('places', place, { ...p, rating: ans.rating, status: 'hunted' });
+      logEvent('ground_report', { ...ans });
       close(); toast('Ground report saved');
     };
   });
@@ -579,7 +585,7 @@ function drawLeads() {
   const shown = list.slice(0, 200);
   $('rcount').textContent = `${list.length} leads${list.length > 200 ? ', showing the first 200' : ''}${geoFilter ? '' : ''}. Leads without a map spot yet can't show up in distance searches.`;
   $('leads').innerHTML = shown.map(leadHTML).join('');
-  $('leads').querySelectorAll('[data-lead]').forEach(s => s.onchange = () => put('leadStatus', s.dataset.lead, { status: s.value, at: Date.now(), by: me?.name || '' }));
+  $('leads').querySelectorAll('[data-lead]').forEach(s => s.onchange = () => { put('leadStatus', s.dataset.lead, { status: s.value, at: Date.now(), by: me?.name || '' }); logEvent('lead_status', { lead: s.dataset.lead, status: s.value }); });
 }
 function routeDist(r, l) { // straight-line corridor between two points
   const kx = Math.cos(r.a[0] * Math.PI / 180) * 111320, ky = 110540, xy = p => [p[1] * kx, p[0] * ky];
@@ -604,8 +610,8 @@ function showTab(t) {
   $('prop').onchange = e => { LS.set('place', e.target.value); const p = store.data.places[e.target.value]; if (p?.center) map.setView(p.center, 17); drawHunt(); };
   $('newprop').onclick = () => newPlace();
   $('dug').onclick = dug;
-  $('startHunt').onclick = () => checklist('Start a hunt', START_STEPS, () => toast('Happy hunting'));
-  $('endHunt').onclick = () => checklist('End the hunt', END_STEPS, groundReport);
+  $('startHunt').onclick = () => checklist('Start a hunt', START_STEPS, () => { logEvent('hunt_start'); toast('Happy hunting'); });
+  $('endHunt').onclick = () => checklist('End the hunt', END_STEPS, () => { logEvent('hunt_end'); groundReport(); });
   $('pastNear').onclick = pastNear;
   $('upload').onclick = () => $('file').click();
   $('file').onchange = e => { const f = e.target.files[0]; if (f) upload(f); e.target.value = ''; };
@@ -625,8 +631,8 @@ function showTab(t) {
     <div class="row"><button id="hReset">Start over as a new person</button></div>
     <p class="muted">Starting over only resets this phone (your name, color, swing and the tour). Everyone's hunts and finds stay on the shared map.</p>
     <div class="row"><button id="hClose">Close</button></div>`, () => {
-      $('hTour').onclick = () => firstRun(true);
-      $('hReset').onclick = () => { ['me', 'tourDone', 'place', 'hiddenHunts', 'localdata'].forEach(k => { try { localStorage.removeItem('digmap.' + k); } catch {} }); location.reload(); };
+      $('hTour').onclick = () => { logEvent('tour_again'); firstRun(true); };
+      $('hReset').onclick = () => { logEvent('start_over'); ['me', 'tourDone', 'place', 'hiddenHunts', 'localdata'].forEach(k => { try { localStorage.removeItem('digmap.' + k); } catch {} }); location.reload(); };
       $('hClose').onclick = close;
     });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
