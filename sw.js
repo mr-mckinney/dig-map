@@ -1,6 +1,6 @@
 // Offline: keeps the app files, plus map pictures that were looked at or saved.
 // On every release set V to the same number as the ?v= in index.html.
-const V = 27;
+const V = 28;
 const APP = 'digmap-app-v' + V;
 const SAVED = 'digmap-tiles-v1';   // "Save this area for no signal" writes here. Never cleared.
 const SEEN = 'digmap-seen-v1';     // map pictures looked at while there was signal (the newest few thousand)

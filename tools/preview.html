@@ -10,9 +10,11 @@
 // Practice copy of Dig Map for testing screens. It loads the app's own files with made-up finds and a made-up GPS spot.
 // Nothing here is saved or shared: it never loads config.js (so it can't reach the family's database), and it swaps the
 // phone's storage for a throwaway one (so it can't touch what the app keeps on this phone).
-// Add ?duane to have pretend finds come in from a second phone. Add ?empty to start with no finds.
+// Add ?phone to see it at 400 pixels wide on a wider screen. Add ?duane to have pretend finds come in from a second phone. Add ?empty to start with no finds.
 (async () => {
-  const ask = new URLSearchParams(location.search), spot = [36.1497, -86.8133], now = Date.now(), min = 60000;
+  const ask = new URLSearchParams(location.search);
+  if (ask.has('phone')) { ask.delete('phone'); document.body.style.margin = 0; document.body.innerHTML = '<iframe title="Practice phone" style="width:400px;height:100vh;border:0;display:block"></iframe>'; document.body.firstChild.src = 'preview.html?' + ask; return; }
+  const spot = [36.1497, -86.8133], now = Date.now(), min = 60000;
   const keepIn = {};
   const store = { getItem: k => k in keepIn ? keepIn[k] : null, setItem: (k, v) => { keepIn[k] = String(v); }, removeItem: k => { delete keepIn[k]; }, clear: () => {}, key: i => Object.keys(keepIn)[i] ?? null, get length() { return Object.keys(keepIn).length; } };
   Object.defineProperty(window, 'localStorage', { value: store });
