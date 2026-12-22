@@ -528,3 +528,9 @@ Rows JD-657 onward: wartime maps read by eye, two cavalry histories, more diarie
 
 ## Refused or behind a sign-in
 - https://exploreuk.uky.edu/ (University of Kentucky, bot check), https://digital.lib.ecu.edu/ , https://d.lib.msu.edu/ (limited access). Tennessee claims files are on sign-in sites. V. C. Allen, Rhea and Meigs Counties in the Confederate War, is only listed, not readable, where I looked.
+
+
+<!-- merged from leads_incoming/JD_sources_2026-12-22e.md -->
+# Sources read, Julie's Duet, 1863 Southeastern Tennessee map (Dec 22)
+- https://www.loc.gov/item/2006635115/ Southeastern Tennessee, U.S. Army Department of the Cumberland, Topographical Engineers, Chattanooga, 1863. Julie downloaded the full-size scan (7505 by 10735 pixels). Every place on it was read by eye: 637 in all, 71 in Rhea County, 48 in Meigs, 9 fords and ferries on the river between them, 303 in Hamilton, 204 in Bradley. It stops at Calhoun, so McMinn has 1, plus an island on the Bradley line. A house name alone isn't a lead, so only two sets of tent marks and two places labeled Camp Ground were added (JD-961 to JD-964).
+- USGS Chattanooga sheet (1893) and Cleveland sheet (1892), from the USGS historical map store, used to match the 1863 map to the ground.
