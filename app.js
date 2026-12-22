@@ -618,11 +618,12 @@ function pastNear() {
 
 // ---------- research ----------
 let LEADS = [];
+const TRUST = n => n >= 4 ? '<span class="trust strong">Strong lead</span>' : '<span class="trust verify">Verify this one yourself</span>';
 const STAR = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 function leadHTML(l) {
   const st = store.data.leadStatus[l.id]?.status || 'not yet';
   return `<div class="lead"><h3>${esc(l.place || 'Unnamed place')}${l.county ? ', ' + esc(l.county) + ' County' : ''}, ${esc(l.state)}</h3>
-    <div><span class="stars" title="${l.stars} of 5">${STAR(l.stars)}</span> <span class="pill">${esc(l.type)}</span>${l.hurried === 'yes' ? '<span class="pill">left in a hurry</span>' : ''}<span class="pill">${esc(l.date || 'date unknown')}</span></div>
+    <div><span class="stars" title="${l.stars} of 5">${STAR(l.stars)}</span> ${TRUST(l.stars)} <span class="pill">${esc(l.type)}</span>${l.hurried === 'yes' ? '<span class="pill">left in a hurry</span>' : ''}<span class="pill">${esc(l.date || 'date unknown')}</span></div>
     ${l.quote ? `<blockquote>${esc(l.quote)}</blockquote>` : ''}
     ${l.notes ? `<p class="muted">${esc(l.notes)}</p>` : ''}
     <p class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}${l.url && /^https:\/\//.test(l.url) ? ` <a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}</p>
@@ -673,17 +674,11 @@ const PREC = { field: 'Field level', area: 'Area level', town: 'Town level' };
 const PREC_COLOR = { field: '#4caf50', area: '#e8c15a', town: '#9e9e9e' };
 const yards = m => m >= 1609 ? `${(m / 1609).toFixed(1)} miles` : `${Math.round(m * 1.094 / 10) * 10} yards`;
 function precText(l) { return l.geo === 'fit' ? `${PREC[l.prec] || 'Narrowed'}: search within about ${yards(l.radius || 0)} of the spot.` : ''; }
-// Official property records. Most Tennessee counties are in the state viewer; these keep their own (list from the state viewer's own page).
-const OWN_COUNTY_SITES = { Chester: 'https://chester.capturecama.com/CAMA/CAPortal/CZ_MainPage.aspx', Davidson: 'https://www.padctn.org/', Hamilton: 'https://assessor.hamiltontn.gov/search', Hickman: 'https://hickman.capturecama.com/', Knox: 'https://www.kgis.org/', Montgomery: 'https://www.mcgtn.org/assessor', Rutherford: 'https://gis.rutherfordcountytn.gov/', Shelby: 'https://www.assessor.shelby.tn.us/', Williamson: 'https://www.williamsoncounty-tn.gov/index.aspx?NID=371' };
 function ownerHTML(l) {
-  if (l.state !== 'TN') return '';
-  const own = OWN_COUNTY_SITES[(l.county || '').trim()];
-  const state = `https://tnmap.tn.gov/assessment/#/location/${l.lat.toFixed(5)}/${l.lon.toFixed(5)}/17`;
+  // Owner lookup button removed Dec 22 (the state viewer's search kept saying no records found); the family looks owners up their own way.
+  if (!l.lat) return '';
   const copyText = l.addr || `${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}`;
-  const copyRow = `<br><span class="copyrow"><b>${esc((l.county || '').trim())} County</b>, ${l.addr ? esc(l.addr) : 'no street address here, coordinates ' + esc(copyText)} <button class="small copybtn" data-copy="${esc(copyText)}">Copy${l.addr ? ' address' : ''}</button></span>`;
-  return own
-    ? `<br><a class="btnlink" style="margin-top:6px;padding:8px 12px" href="${own}" target="_blank" rel="noopener">Look up the owner</a> <span class="muted">${esc(l.county)} County keeps its own property records. Copy the address below and paste it into the search there.</span>${copyRow}`
-    : `<br><a class="btnlink" style="margin-top:6px;padding:8px 12px" href="${state}" target="_blank" rel="noopener">Look up the owner</a> <span class="muted">Opens the Tennessee property viewer. Pick the county, then paste the address into its search.</span>${copyRow}`;
+  return `<br><span class="copyrow"><b>${esc((l.county || '').trim())} County</b>, ${l.addr ? esc(l.addr) : 'coordinates ' + esc(copyText)} <button class="small copybtn" data-copy="${esc(copyText)}">Copy${l.addr ? ' address' : ''}</button></span>`;
 }
 const mapsLink = l => `https://www.google.com/maps/search/?api=1&query=${l.lat.toFixed(5)},${l.lon.toFixed(5)}`;
 function fitHTML(l) {
@@ -743,7 +738,7 @@ function initResearchMap() {
   });
 }
 function leadPopup(l) {
-  return `<b>${esc((l.place || 'Unnamed place').slice(0, 120))}</b><br><span class="stars">${STAR(l.stars)}</span> ${esc(l.type)}${l.date ? ', ' + esc(l.date) : ''}<br><span class="muted">${esc(geoLabel(l))}</span>${fitHTML(l)}<br><span class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}</span>${l.url && /^https:\/\//.test(l.url) ? `<br><a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}`;
+  return `<b>${esc((l.place || 'Unnamed place').slice(0, 120))}</b><br><span class="stars">${STAR(l.stars)}</span> ${TRUST(l.stars)}<br>${esc(l.type)}${l.date ? ', ' + esc(l.date) : ''}<br><span class="muted">${esc(geoLabel(l))}</span>${fitHTML(l)}<br><span class="muted">${esc(l.title)}${l.page ? ', ' + esc(l.page) : ''}</span>${l.url && /^https:\/\//.test(l.url) ? `<br><a href="${esc(l.url)}" target="_blank" rel="noopener">Read the source</a>` : ''}`;
 }
 function drawResearchMap(list) {
   if (!rmap) return;

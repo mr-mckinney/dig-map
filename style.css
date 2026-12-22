@@ -55,3 +55,4 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:4px 6px;b
 .warn{color:#ff8a65}
 a.btnlink,.lead a.btnlink,.leaflet-container a.btnlink,.leaflet-popup-content a.btnlink{color:#1b1608 !important;background:#e8c15a !important;display:inline-block;font-weight:700;text-decoration:none;border-radius:10px}
 .copyrow{display:inline-block;margin-top:6px}.copybtn{margin-left:6px;padding:6px 10px;min-height:0}
+.trust{font-size:13px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:4px}.trust.strong{background:#2e7d32;color:#fff}.trust.verify{background:#5d4037;color:#ffe0b2}

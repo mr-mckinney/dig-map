@@ -1,0 +1,357 @@
+# Sources covered
+
+## Run 1: targeted web search (Dec 21, 5 region researchers)
+
+### east_tn
+# East Tennessee sources covered (run1-websearch-2026-12-21)
+
+Rows in east_tn.csv: 89 (ETN-001 to ETN-089). Web search budget ran out before Rhea, Bledsoe, Washington (Jonesborough), Sevier (beyond Fair Garden), Bristol and Elizabethton camps could be searched; those counties are thin.
+
+## Period sources (diaries, letters, reports, regimental histories)
+- https://math.unm.edu/~wester/genealogy/transcriptions/William_McAnally_journal.html - McAnally journal, 37th Tennessee CS: Tyner's Station, Smith's Spring near Harrison, Sequatchie Valley camps, Battle Creek/Jasper/Kelly's Ferry retreat, Loudon, Charleston. Last ~6,600 characters not read.
+- https://kwx.liehendr.com/content/wikisource_en_all_maxi_2022-09/A/Page%3AThe_Atlantic_Monthly%2C_Volume_18.djvu/29 (and /30, /31, /32, /34) - "The Retreat from Lenoir's and the Siege of Knoxville", Atlantic Monthly 1866 (36th Massachusetts): Lenoir's winter huts, destruction on abandonment, Kingston road, Campbell's Station line. Wikisource original URL failed; this is a mirror.
+- https://community.village.virginia.edu/nauletters/node/7489 - Watson B. Smith (8th Michigan Cavalry) letter, 22 Oct 1863: Wolford's camp and camp equipage lost at Philadelphia.
+- https://community.village.virginia.edu/nauletters/node/7491 - Watson B. Smith letter, 7 Jan 1864: headquarters near Mossy Creek.
+- https://community.village.virginia.edu/nauletters/node/10511 - Samuel C. Wheadon diary 1864: Loudon camp, Charleston hill camp, Cleveland camp. Last ~10,000 characters not read.
+- https://community.village.virginia.edu/nauletters/node/10505 - Platt C. Curtiss diary, 150th New York: Shellmound, Saltpeter Cave, Whiteside huts. Truncated past Oct 1864.
+- https://community.village.virginia.edu/nauletters/node/12626 - J. C. Currier, 11th New Hampshire, 31 Jan 1864: Erin's Station, Strawberry Plains, Lee Springs.
+- https://community.village.virginia.edu/nauletters/node/10664 - George R. Gear diary: no East Tennessee content.
+- https://tngenweb.org/roane/?p=1393 - Maj. Carpenter's report: Garrard's camp 4 miles east of Rogersville on Big Creek, Mr. Russell's house.
+- https://tngenweb.org/roane/?p=1398 - Garrard to Burnside, 6 Nov 1863: losses at Rogersville.
+- https://ldsgenealogy.com/TN/books/History-of-the-Thirteenth-Regiment-Tennessee-Volunteer-Cavalry-U-S-A-part-12.htm through part-18 (parts 12-18 read) - 13th Tennessee Cavalry US regimental history (1903): Bulls Gap camps, Lick Creek, Greeneville raid route, Morristown, Panther Springs, Gillem's Stampede losses, Knoxville Fair Grounds and Cantonment Springs winter quarters, Kingsport, Sherfy house, Carter's Depot, Holston fords, 1865 Carter County march. Earlier parts (1-11) not read.
+- https://civilwarnotebook.blogspot.com/search/label/Camp%20Cummings - Hancock's Diary (2nd Tennessee Cavalry CS): Camp Cummings east of Knoxville.
+- https://civilwarnotebook.blogspot.com/search/label/Camp%20Buckner - Hancock's Diary: mostly Kentucky camps (Camp Buckner, Flat Lick) - useful for the Kentucky region, not used here except Big Creek Gap mention.
+
+## Modern articles quoting Official Records and diaries
+- https://northeasttennesseecivilwar.com/2022/01/18/the-battles-for-cumberland-gap-1861-1862/ - Cumberland Gap 1861-62: Confederate camps, Sloan siege-line diary, Tazewell skirmishes, Thomas' farm, Woodson's Gap. Last ~10,000 characters not read.
+- https://northeasttennesseecivilwar.com/2022/01/29/battle-of-bulls-gap/ - Bulls Gap timeline 1863-64, Gillem's Stampede, Massengill's Mill, Chucky Bend, Carter's Depot 1864.
+- https://northeasttennesseecivilwar.com/2021/10/25/battle-of-blue-springs/ - Blue Springs 1863 and 1864, Henderson's Mill, Pugh's Hill/Rheatown, Zollicoffer (Guerrant diary quotes).
+- https://northeasttennesseecivilwar.com/2022/02/24/carters-raid-into-northeast-tennessee/ - Carter's Raid Dec 1862: Blountville, Zollicoffer, Carter's Depot, Kingsport, Looney's Gap.
+- https://northeasttennesseecivilwar.com/2021/11/12/battle-of-big-creek-gap/ - Big Creek Gap camps overrun Mar 1862, earthworks, Woodson's Gap camp, saltpeter works.
+- https://michaelchardy.blogspot.com/2020/11/the-four-battles-of-carters-depot.html - five actions at Carter's Depot.
+- https://www.tcwpa.org/the-civil-war-in-greene-and-hawkins-counties/ - Bulls Gap earthworks on private land, Myers house hospital.
+- https://www.tcwpa.org/battle-site/fair-garden/ ; /philadelphia/ ; /maryville/ ; https://tcwpa.org/battle-site/rockford ; /calhoun/ ; /mossy-creek/ ; /cumberland-gap/ ; https://tcwpa.org/battle-site/andersons-cross-roads - Tennessee Civil War Preservation Association battle-site pages (summaries of OR reports, central coordinates).
+- https://www.mycivilwar.com/battles/631028a.html - Brown's Ferry and Wauhatchie positions.
+- https://80thindiana.net/imgs/80strwbrry.htm - 80th Indiana at Strawberry Plains (modern summary).
+
+## County histories and genealogy pages
+- https://sites.rootsweb.com/~tnkcwr/Hawkins.html - Rogersville/Big Creek, Clinch Mountain dates.
+- https://sites.rootsweb.com/~tnkcwr/Greene.html - Greene County action dates list (no detail).
+- https://sites.rootsweb.com/~tnkcwr/Carter.html - Nov 1862 Unionist rising: Taylor's Ford, Clark's Big Spring, Sugar Hollow, Turkey Town Camp Ground.
+- https://sites.rootsweb.com/~tnkcwr/New%20Market.html - New Market hasty retreat Jan 1864 (OR quote).
+- https://tngenweb.org/hawkins/civil-war-battle-of-beans-station/ - Bean's Station and retreat to Blain's Cross Roads.
+- https://tngenweb.org/campbell/hist-bogan/CivilWarSites.html - Campbell's Station, Fort Sanders, Bean's Station summary.
+- https://tngenweb.org/campbell/hist-bogan/UnionatBigCreekGap.htm - Big Creek Gap (Bogan).
+- https://tngenweb.org/sullivan/?p=2909 - Battle of Blountville.
+- https://tngenweb.org/roane/?p=1429 - Kingston reminiscence (Forrest wintering claim looks doubtful; not used as a row).
+- https://tngenweb.org/hawkins/civil-war-diary-of-william-stringfield/ - only a link to thomaslegion.net (not reached).
+- https://sites.rootsweb.com/~tnmcmin2/GoodspeedsMcMinncounty.htm - Goodspeed 1887 McMinn: nothing military.
+
+## Historical markers (hmdb.org and copies)
+- https://www.hmdb.org/m.asp?m=81633 and https://www.stoppingpoints.com/tennessee/Hamblen/Longstreet%27s+Headquarters+-+A+Cold+Command.html - Longstreet HQ Russellville, hut camps, Cain Mill.
+- https://www.hmdb.org/m.asp?m=158138 - Longstreet in Greeneville, Lick Creek Valley camps.
+- https://www.hmdb.org/m.asp?m=22997 - Harmony House back-yard camps.
+- https://www.hmdb.org/m.asp?m=84761 - Limestone battle, Earnest ferry.
+- https://www.hmdb.org/m.asp?m=23081 - Morgan's death (no camp info).
+- https://www.hmdb.org/m.asp?m=143034 - Camp Van Dorn, Third Creek, Knoxville.
+- https://www.hmdb.org/m.asp?m=82220 - National Campground, Sherman bivouacs.
+- https://www.hmdb.org/m.asp?m=82223 - Battle of Philadelphia.
+- https://www.hmdb.org/m.asp?m=69520 and https://www.hmdb.org/m.asp?m=267473 - Dandridge.
+- https://www.hmdb.org/m.asp?m=101931 - Morristown "stampeded".
+- https://www.hmdb.org/m.asp?m=106393 - Wauhatchie tablet.
+- https://www.hmdb.org/m.asp?m=68848 - Sherman crosses the river, North Chickamauga Creek.
+- https://www.hmdb.org/m.asp?m=69708 - Battle of Blountville.
+- https://www.hmdb.org/m.asp?m=74229 - Big Creek Gap earthworks.
+- https://www.hmdb.org/m.asp?m=246640 - Wheeler's Raid, Anderson Turnpike.
+- https://www.hmdb.org/m.asp?m=165900 - Wheeler's Crossing, Kelly's Shoals.
+- https://www.hmdb.org/m.asp?m=39469 - Blythe Ferry (Civil War info only in user comments).
+- https://www.hmdb.org/m.asp?m=119021 - Civil War in Anderson County (Clinton Ferry).
+- https://www.hmdb.org/m.asp?m=277073 - Civil War on the Plateau, Tracy City; Tullahoma retreat routes.
+- https://www.hmdb.org/m.asp?m=180324 - Tullahoma Campaign, Monteagle (Wilder at University Heights).
+- https://www.hmdb.org/m.asp?m=110558 - Battle of Fair Garden (named farms, Dickey house HQ).
+- https://www.hmdb.org/m.asp?m=69361 - Niota (Mouse Creek) depot garrison.
+- https://www.hmdb.org/m.asp?m=117807 - Pushing Toward Knoxville (Sweetwater, Craighead Cave saltpeter).
+- https://www.hmdb.org/m.asp?m=47082, 81611, 81612 - no camp details.
+
+## Tried, not usable
+- https://www.tn.gov/content/dam/tn/environment/archaeology/documents/researchseries/arch_RS_14_TnCivilWarSurvey.pdf - Smith and Nance 2003 state survey of 443 Civil War sites. WebFetch only returned the first 120,000 characters (no East Tennessee site table); shell download blocked (tn.gov not allowed by proxy). HIGH VALUE if it can be opened in full: it lists recorded encampment sites by county.
+- https://www.gutenberg.org/files/6962/6962-h/6962-h.htm - Cox, Military Reminiscences vol. 2: truncated before the East Tennessee winter chapters (Strawberry Plains "camp on a knoll", Blain's Cross Roads, Mossy Creek, Bulls Gap). Worth reading in full.
+- https://gutenberg.org/files/77471/77471-h/77471-h.htm - Humes, Loyal Mountaineers of Tennessee (1888): truncated before Civil War chapters.
+- https://historicalmarkerproject.com/markers/HM25FT_the-battle-of-big-creek_Rogersville-TN.html - empty page.
+- https://en.wikisource.org/wiki/The_Atlantic_Monthly/Volume_18/Number_105/The_Retreat_from_Lenoir%27s_and_the_Siege_of_Knoxville - not found (used mirror instead).
+
+### middle_tn
+# Middle Tennessee sources covered (run1-websearch-2026-12-21)
+
+Output: regions/middle_tn.csv (94 rows, MTN-001 to MTN-094). Method: standard web search + WebFetch of returned pages only. Web search budget ran out partway through; see "Not reached" below.
+
+## Period sources (diaries, letters, Official Records excerpts)
+- https://www.nps.gov/stri/learn/historyculture/upload/Williams_Maurice_J_Diary_Transciption_508.pdf - 36th Indiana diary, Dec 1862-Jun 1863: Big Springs (McMinnville Pike), Jones farm grove, Wasson plantation, cave and spring near La Vergne, Stewarts Creek, Readyville, Woodbury, Cripple Creek.
+- https://www.nps.gov/stri/learn/historyculture/upload/Pecoy_Oscar_Diary_Transcription_508.pdf - 36th Illinois diary, 1863: Shelbyville Pike camp, Salem pickets, Eagleville, Triune, Franklin, Columbia, Tullahoma, Elk River, Winchester, Cowan Station (3-week camp with chapel).
+- https://www.nps.gov/stri/learn/historyculture/upload/Campbell_Henry_Diary_Trasncription_508.pdf - 18th Indiana Battery diary: Manchester Pike "boiling spring" camp, Hoover's Gap barnyard, Winchester, Farmington (Oct 1863), Lambs Ferry road schoolhouse.
+- https://www.nps.gov/stri/learn/historyculture/upload/Tyner_William_H_diary_Transcription_508.pdf - 38th Illinois diary: Shelbyville Pike schoolhouse outpost, Salem, Versailles creek camp, Eagleville (reused), Franklin Columbia Pike grove, Manchester Heights, Stones River grove.
+- https://www.nps.gov/stri/learn/historyculture/upload/Unsigned_Diary_Transcription_508.pdf - 72nd Indiana diary: woods pasture east of Murfreesboro, bluff fort over Stones River.
+- https://www.nps.gov/stri/learn/historyculture/upload/Connelly_B_J_Diary_Transcription_508.pdf - 42nd Indiana diary: Cripple Creek camp only (little place detail; no row of its own).
+- https://www.nps.gov/stri/learn/historyculture/upload/Bloomfield_A_S_Letters_Transcription_508.pdf - Battery A 1st Ohio Lt Arty letters: Mill Creek camp, Camp Drake by railroad with blasted spring, Stewarts Creek stockades, Stones River 4 mi south.
+- https://www.nps.gov/stri/learn/historyculture/upload/Carpenter_A_B_Letters_Transcription_508.pdf - 19th US Infantry letters: Hoover's Gap camp, Decherd spring camp, Camp Scribner at Cowan.
+- https://www.nps.gov/stri/learn/historyculture/upload/Walker_C_Col_Letters_Transcription_508.pdf - Confederate officer letters: Shelbyville winter camps, Lewisburg Pike camp, Fall Creek outpost, Alisonia on Elk River.
+- https://www.nps.gov/stri/learn/historyculture/upload/Jamison_Robert_Letters_Transcription_508.pdf - Confederate letters: Fairfield camp, camp near Wartrace (Joe Marshall farm, Mrs. Watkins place), Decherd's Depot.
+- https://www.nps.gov/stri/learn/historyculture/upload/MGehee_Valentine_W_Capt_Papers_Transcription_508.pdf - 2nd Arkansas: College Hill winter quarters at Tullahoma, Alisonia, Wartrace.
+- https://www.nps.gov/stri/learn/historyculture/upload/Dawson_I_L_Letters_Transcription_508.pdf - Camp Pulaski Nov 1864-Jan 1865 (thin detail).
+- https://www.nps.gov/stri/learn/historyculture/upload/Watson_James_G_Middleton_Journey_Trnascription_508.pdf - 25th Illinois itinerary: Nolensville Confederate camp driven out (summary level).
+- https://home.nps.gov/stri/learn/historyculture/upload/Colonel_Duffield_Offical_Report_On_Murfreesboro_Trasncription_508.pdf - Duffield OR reports, July 1862: 9th Michigan and 3rd Minnesota camps overrun by Forrest.
+- https://www2.tntech.edu/WRC/DuckRiverManual/History/Civil_War_and_Reconstruction_(1861_to_1877)/Field_Reports.htm - Duck River Manual compilation of OR excerpts, letters, newspapers 1862-65 (read in full, two passes). Shelbyville rout and drownings, Forrest's disordered crossing, Cheatham's camp, Polk's mill, Schoefner's Bridge, Lacy camp at Columbia, White's Bridge, Judge Walker's house ferry, mouth of Duck River. Very rich; worth a second pass for 1864 items.
+- https://blog.lib.uiowa.edu/culver/1862/11-30/ , /1863/01-06/ , /1863/07-02/ - J. F. Culver, 129th Illinois: Mitchellville, Fountain Head, Gallatin.
+- https://community.village.virginia.edu/nauletters/node/9210 - W. H. Bone, camp near Gallatin Nov 1862.
+- https://community.village.virginia.edu/nauletters/node/10714 - N. B. Forrest letter after Brentwood raid; prisoners camped at Williamsport.
+- https://community.village.virginia.edu/nauletters/node/15955 - 81st Ohio, Camp Sims Mills near Pulaski.
+- https://community.village.virginia.edu/nauletters/node/16159 - G. R. Gear, Prospect Station camp.
+- https://history.hanover.edu/TEXTS/HC/Monfort-taylor-all.html - J. Gordon Taylor (Granger's staff): Nashville, Franklin (Roselle yard), Spring Hill, Triune ridge camp. Only first 100k characters read.
+- https://john-banks.blogspot.com/2026/01/letters-from-triune-fat-lazy-and-high.html - 96th Illinois letter from Triune, June 1863.
+- https://dan-masters-civil-war.blogspot.com/2021/10/the-83rd-illinois-finest-hour-holding.html - 83rd Illinois letter on Dover, Feb 1863.
+- https://diyhistory.lib.uiowa.edu/transcribe/1737/50983 - W. L. Henderson journal, Duck River crossing at Columbia Dec 22 1864.
+- https://sites.rootsweb.com/~orphanhm/boone1.htm - Louisville Daily Courier letter July 1861 on Camp Boone.
+
+## Markers, county histories, modern summaries
+- HMdb: 143462 (Wheeler bivouac near Triune), 149824 (Brentwood raid), 81383 / 75325 / 172402 (Tullahoma), 85714 (Shelbyville fight), 68594 / 36111 (Camp Cheatham, Camp Boone), 19927 (Lebanon), 69365 (Kingston Springs USCT), 183611 (Fort Waverly), 82330 (Springfield occupation + rail guard posts), 104201 (Hood's Retreat, Thompson's Station), 82256 (Van Dorn HQ Spring Hill), 68408 (Gallatin), 62536 (S. D. Lee march, Lawrence Co.), 209509 / 90683 (Oaklands, Murfree and Maney springs).
+- https://battleofnashville.com/hoods-retreat/ - Hood's retreat markers Dec 16-26 1864 (Hollow Tree Gap, Harpeth, West Harpeth, Richland Creek, Anthony's Hill, Sugar Creek).
+- https://nashville.gov/.../historical-markers/december-16 - Nashville Dec 16 1864 rout over the Overton Hills.
+- https://en.wikipedia.org/wiki/Battle_of_Anthony%27s_Hill ; /Camp_Trousdale ; /Camp_Boone ; /Battle_of_Lebanon_(Tennessee) ; /Battle_of_Dover_(1863) ; /Battle_of_Johnsonville
+- https://npshistory.com/publications/civil_war_series/13/sec4.htm , sec7.htm , sec13.htm - Fort Henry retreat (abandoned cannon), Union march to Donelson, Dover 1863 bivouac 4 miles out.
+- https://www.nps.gov/fodo/learn/photosmultimedia/tourstop9.htm ; https://www.waymarking.com/waymarks/WM12G8R_... - Forrest's escape route.
+- https://battledetective.com/battlestudy23.html - Riggins Hill / New Providence, Sept 1862.
+- https://tngenweb.org/sumner/battle.htm - Hartsville Dec 1862 (arms left on field, tents burned).
+- https://tngenweb.org/bedford/?p=736 - Liberty Gap (2,500 private acres).
+- https://tngenweb.org/houston/?p=34 - Goodspeed Houston Co.: Salem Church, Yellow Creek, Confederates camped and burned stores.
+- https://tngenweb.org/marshall/?p=956 - Goodspeed Marshall Co. (no camps in county; no row).
+- https://www.tcwpa.org/battle-site/lawrenceburg/ ; https://tcwpa.org/battle-site/brentwood
+- https://www2.tntech.edu/wrc/DuckRiverManual/.../Columbia_and_the_Civil_War.htm - Davis Ford, Columbia earthworks.
+- https://32ndmississippi.blogspot.com/2013/04/wartrace-tennessee.html - Cleburne's division at Wartrace.
+- https://www.waymarking.com/waymarks/wm12G8N_Camp_Gillem_Gillem_Station_Dickson_TN ; https://www.battlefields.org/visit/heritage-sites/mile-post-42
+- https://classic.tnvacation.com/civil-war/place/4416/rome-ferry/ ; /4396/fouche-springs-engagement/ ; /4325/battle-of-riggins-hill
+- https://sawtheelephant.blogspot.com/2011/08/confederate-camp-cheatham.html
+- https://www.tn.gov/content/dam/tn/environment/archaeology/documents/reportofinvestigations/arch_ROI_7_MidTnCivilWar.pdf - TN Division of Archaeology, Middle TN Civil War sites survey (first 100k chars; OCR garbled site table). Used only for site numbers and context. Worth a careful manual read: lists blockhouses, stockades and earthworks at Gallatin, Hartsville, La Vergne, Rover, Eagleville, Unionville, Nolensville, Middleton, Carthage etc.
+
+## Not reached / gaps
+- Web search budget for the run was exhausted before I covered: Bragg's July 1863 retreat over the mountain (Cowan-University Place-Pelham), Manchester-area Union camps, Montgomery County outlying skirmishes (Port Royal, Palmyra burning, Cumberland Furnace), Cheatham Co. (Sycamore powder mill, Ashland City), Hickman Co. (Centerville), Clarksville Union garrison camps 1862-65, Columbia 1864 Union camps (Fort Mizner), Spring Hill Nov 29 1864 Confederate bivouacs, Fort Donelson Union garrison camps 1862-65.
+- civilwar.com "official-record" pages return only site navigation (no OR text) - useless.
+- emergingcivilwar.com redirects in a loop (Shelbyville and Farmington articles not read).
+- archive.org / HathiTrust / Cornell not attempted (blocked per brief); full Official Records text not available, so OR quotes come only via the Duck River Manual and NPS transcriptions.
+- Good next targets: rest of the NPS Stones River regimental files (dozens more transcriptions at https://www.nps.gov/stri/learn/historyculture/regfunitedstatesregimentalfiles.htm and regftennesseeconf.htm), rest of the Culver letters, the TN ROI 7 PDF read by hand, TN archaeology RS 14 Civil War survey PDF.
+
+### va_valley
+# Virginia Valley / I-81 corridor (VAV) - sources covered, run1-websearch-2026-12-21
+
+Period sources (letters, diaries, Official Records, newspaper)
+- https://valley.lib.virginia.edu/mod/A2517, A2518, A2519, A2524, A2529, A2530, A2531, A2533, A2546 (also valleyshadow.lib.virginia.edu mirror) - Jedediah Hotchkiss letters Mar-Jul 1862 (Valley of the Shadow): Landes barn near Mount Sidney, Steam Mill below Harrisonburg, Camp Mecin / Steenbergen farm near Mount Jackson, Rude's Hill, Cowan's near Big Spring, Conrad's Store, John Lewis's at Brown's Gap, Mechum's River.
+- https://valley.lib.virginia.edu/mod/A2560, A2582 - Hotchkiss Oct and Aug 1862 (scouting lodgings; Gordonsville area) - little camp value, not used as rows.
+- https://valley.lib.virginia.edu/mod/A6042 and A6066 - Thomas M. Smiley, Camp Stephenson 4 miles below Winchester (Dec 1861 and Nov 1862).
+- https://valleyshadow.lib.virginia.edu/mod/A9639 - W. F. Brand, "Camped Near Winchester" Dec 29 1861 (noted on Camp Stephenson row).
+- https://valley.lib.virginia.edu/mod/A9200, A0338, A3027, A3046 - other Valley of the Shadow letters; no Valley camp spot (Pocahontas Co., Fairfax, Martinsburg) - not used.
+- https://valley.lib.virginia.edu/VoS/OR/augusta1861.html and augusta1864.html - Valley of the Shadow Official Records index: Staunton camp of instruction, Camp Maryland at Staunton; no field camp spots.
+- https://resources.ohiohistory.org/onlinedoc/hayes/chapterxxiii.html - Rutherford B. Hayes diary May-Jul 1864: Poplar Hill (Shannon's), Dublin Depot, Pepper's Ferry, Amos farm Blacksburg, Salt Pond Mountain, Middlebrook, Lexington, Buford's Gap, beyond Salem, Kernstown retreat.
+- https://resources.ohiohistory.org/hayes/browse/chapterxxiv.html - Hayes Aug-Oct 1864: camp near Berryville, Harrisonburg mill detail, camp facing Luray gap.
+- https://stagetest-www.vmi.edu/media/content-assets/documents/archives/HuntersRaid_UnionOperations_ReportText.pdf - Hunter's June 8 and Aug 8 1864 reports (Official Records text, VMI): camp 1 mile south of Port Republic, camp near Staunton, 7 miles east of Liberty, 8 guns abandoned on New Castle road, Catawba Valley night camp.
+- https://community.village.virginia.edu/nauletters/node/5989, 6026, 13265, 4898 - Nau Collection Union letters spring 1862: Willow Glen near Woodstock, camp near Stony Creek (Edinburg), camp near Strasburg on railroad.
+- https://community.village.virginia.edu/nauletters/node/15869, 6861, 7730 - Union letters Sept-Oct 1864: Mount Crawford, near Harrisonburg.
+- https://community.village.virginia.edu/nauletters/node/6101 - Confederate cavalryman, camp near Waynesboro June 10 1864 (noted on Staunton row).
+- https://community.village.virginia.edu/nauletters/node/10685 and 16304 - Gibson diary 1864, Harrison letter - mostly outside region; not used.
+- https://www.csa-railroads.com/Essays/Orignial%20Docs/NP/RD/NP,%20RD%2012-18-63.htm - Richmond Daily Dispatch Dec 18 1863, Averell burns Salem depot.
+
+Regimental histories and memoirs
+- https://ldsgenealogy.com/PA/books/The-Twenty-second-Pennsylvania-cavalry-and-the-Ringgold-battalion-1861-1865-part-40.htm - 22nd Pennsylvania Cavalry 1864: Mount Crawford, Weyer's Cave rout, Port Republic forks, camp 1 mile below Luray.
+- https://ldsgenealogy.com/OH/books/Itinerary-of-the-Seventh-Ohio-volunteer-infantry-1861-1864-with-roster-portraits-and-biographies-part-11.htm - 7th Ohio, Page Valley camps 1862 (distances only).
+- https://gutenberg.org/cache/epub/44889/pg44889-images.html - D. E. Johnston memoir (1914): Shannon's orchard by the spring, Giles Co. 1861 (corroborates Poplar Hill row).
+- https://gutenberg.org/cache/epub/47332/pg47332-images.html - Abbott 10th Vermont diary; first 100k chars end before Valley 1864 - not used (rest unread).
+- https://museum.dmna.ny.gov/...battery-l...chapter-24 - Battery L 1st NY Light Artillery letters; Culpeper area only - not used.
+
+Markers (hmdb.org and others)
+- https://www.hmdb.org/m.asp?m=15788 and https://www.virginia.org/listing/west-view-confederate-camps-1862-valley-campaign/5050/amp/ - West View camps (3,000 men, Apr 20-May 6 1862).
+- https://www.hmdb.org/m.asp?m=62920 - Mountain House, Ryan's fields, Shenandoah Mountain.
+- https://www.hmdb.org/m.asp?m=208658 - Toms Brook / Jordan Run camps and Woodstock Races.
+- https://www.hmdb.org/m.asp?m=159032 - Hupp's Hill trenches, Union camp to mid-Nov 1864.
+- https://www.hmdb.org/m.asp?m=235933 - Ramseur's Hill, Fisher's Hill rout.
+- https://www.hmdb.org/m.asp?m=214994 - Woodstock burning (context only).
+- https://www.hmdb.org/m.asp?m=2329, 258583 - Stephenson's Depot rout, West Fort / Milroy 1863.
+- https://www.hmdb.org/marker.asp?marker=4012 - Hanging Rock, limbers pushed into Mason Creek.
+- https://www.hmdb.org/m.asp?m=45977 - Greever's Switch 7-mile Stoneman camp, Chilhowie.
+- https://www.hmdb.org/m.asp?m=193331 - Saltville Dec 1864, Preston's retreat up North Road.
+- https://www.hmdb.org/m.asp?m=280389 - Lacey Spring, Custer camp surprised Dec 21 1864.
+- https://www.hmdb.org/m.asp?m=46563 - Cross Keys, Fremont on Keezletown road heights.
+- https://www.virginia.org/listing/battle-of-piedmont-final-action-at-new-hope/5049/amp/ - Piedmont rout, East Road and Middle River.
+- https://www.hmdb.org/m.asp?m=207734 - Waynesboro W-160.
+- https://www.hmdb.org/m.asp?m=55775 - Buchanan, Hunter fords James River.
+- https://www.hmdb.org/m.asp?m=67298, 7805, 104883, 210153 - Abingdon markers: Stoneman Dec 1864 burning, no camp spot - not used as rows.
+- https://www.hmdb.org/m.asp?m=163866, 100977, 155168, 159054, 158504 - Third Winchester / Cedar Creek / Toms Brook general markers - no camp spot, not used.
+- https://www.hmdb.org/m.asp?m=32611, 24323 - Bristol markers; no Civil War camp info.
+
+Modern articles / guides
+- https://nps.gov/articles/a-confederate-winter-camp.htm - Manassas-area camp (outside region; useful as model of what winter camps look like archaeologically).
+- https://www.nps.gov/articles/000/running-fight-through-middletown.htm - Banks wagon train destroyed May 24 1862.
+- https://www.nps.gov/articles/000/battle-of-rutherford-s-farm.htm - Rutherford's Farm rout.
+- https://www.nps.gov/articles/000/battle-of-piedmont.htm, occupied-winchester-1863.htm, civil-war-forts-of-winchester.htm - partial pages (body text missing).
+- https://npshistory.com/brochures/nha/shvb/waynesboro.pdf - Waynesboro lines, sunken lane, Early quote.
+- https://civilwar.vt.edu/programs/drivingtour/ battleofcloydsmountain.html, saltville.html, marion.html, wytheville.html, hangingrock.html, stonemansraid.html - Virginia Tech Southwest Virginia driving tour.
+- https://www.nps.gov/cane/southwest-virginia-raid.htm - Stoneman/Burbridge Dec 1864 route.
+- https://www.nlm.nih.gov/hmd/digicolls/henkel/CivilWarShenandoah.pdf - Henkel collection Valley timeline (Rude's Hill, cavalry picket camps 1863, Pugh's Run, Lacey Spring HQ).
+- https://shenandoahcivilwarhistory.blog/2020/09/09/the-battle-at-lacey-spring/ - Custer picket positions.
+- https://www.su.edu/mcwi/touring-the-battle-of-cool-spring/ - Cool Spring river rout, Parker's Hole.
+- https://www.acwrt.org.uk/post/averells-raid-on-salem-december-1863 - Averell raid summary, Craig Creek flood escape.
+- https://www.dhr.virginia.gov/historic-registers/295-5001/ - Saltville battlefields district (full nomination PDF not read yet; worth pulling).
+
+Could not use / not reached
+- civilwar.com Official Records pages: demo shell, no text.
+- 47thpennsylvaniavolunteers.com Camp Russell tag page: text not readable (navigation only). Camp Russell (Sheridan's camp near Stephens City/Kernstown Nov-Dec 1864) still needs a source.
+- archive.org, HathiTrust, Cornell Making of America: not tried (blocked per brief). Full Official Records volumes 12, 37, 43 and Hotchkiss's journal ("Make Me a Map of the Valley") would add many more camp spots in a later run.
+- valley.lib.virginia.edu redirects some letters (e.g. mod/A2562) to valley.newamericanhistory.org; not followed.
+
+### west_tn_ky
+# West Tennessee + southern/central Kentucky: sources covered (run1-websearch-2026-12-21)
+
+Rows: 119 in west_tn_ky.csv (TN 59, KY 60). Web search budget ran out near the end of the run; later rows came from fetching URLs already found.
+
+## Period sources (diaries, letters, Official Records quotes)
+- https://www.nps.gov/stri/learn/historyculture/upload/Bolton_J_H_journal_Transcription_508.pdf - 21st Ohio journal: Camp Nevin, Muldraugh's Hill, Bacon Creek (Camp Jefferson), Camp Wood, Camp Madison at Woodsonville, Camp Norton near Bowling Green, Franklin (Dec 1861-Feb 1862).
+- https://www.nps.gov/stri/learn/historyculture/upload/webb_clement_diary_Transcription_508.pdf - 13th Michigan diary: Green River "new chopping", Cave City, Hill's tavern, Bowling Green, Stanford, Wild Cat, Columbia, Glasgow, Scottsville (1862).
+- https://www.nps.gov/stri/learn/historyculture/upload/William_T_Joseph_L_McClure_Letters_Transcription_508.pdf - 15th Kentucky: Camp Jefferson near Bacon Creek (backs up Bacon Creek row).
+- https://www.nps.gov/stri/learn/historyculture/upload/Moore_Nancy_Eldress_Journal_Transcription_508.pdf - South Union Shaker journal 1863: troops passing, watering at the village well.
+- https://civilwarnotebook.blogspot.com/search/label/Bolivar%20TN - Downing diary, 11th Iowa: 42-day camp 2 mi east of Bolivar on the Hatchie, picket post, Hatchie bivouac.
+- https://civilwarnotebook.blogspot.com/search/label/Lagrange%20TN - Wells (8th IL), Stockton (72nd IL), Wills (103rd IL), Smith (54th OH): LaGrange, the hilltop grove between Grand Junction and LaGrange, Moscow, picket post.
+- https://community.village.virginia.edu/nauletters/node/15707 and /node/15949 - 81st Illinois letters: Camp John A. Logan near LaGrange; Humboldt camp.
+- https://community.village.virginia.edu/nauletters/node/17727 - letter headed "In Camp at Lagrange" (used only as backup, no row of its own).
+- https://community.village.virginia.edu/nauletters/node/15393 - 77th Ohio, aboard steamer at Savannah, Mar 1862.
+- https://community.village.virginia.edu/nauletters/node/10184 - Bowling Green Dec 1861 (size of the army only, no camp spot).
+- https://digitalheritage.arkansas.gov/exhibits-online-civil-war/233 and /245 - Arkansas letters: Camp Buckner near Bowling Green; Rocky Hill station 12 mi north of Bowling Green. (/253 had no usable place clue.)
+- https://ldsgenealogy.com/OH/books/Historical-sketch-of-the-56th-Ohio-volunteer-infantry-during-the-great-Civil-War-from-1861-to-1866-part-2.htm - 56th Ohio: Bolivar, Somerville, Union Depot, Davis plantation by a railroad bridge near Memphis (1862).
+- https://gutenberg.org/files/49466/49466-h/49466-h.htm - Hubbard, Notes of a Private (1909 memoir, 7th Tennessee Cavalry): Jackson Fair Grounds, Camp Yellow Jacket at Randolph, Stanton, Germantown, Clear Creek near Bolivar, Reelfoot, Camp Beauregard, Bolivar retreat in 1864.
+- https://dan-masters-civil-war.blogspot.com/2021/02/with-george-morgans-foot-cavalry-taking.html - Ohio and Indiana soldier letters printed in 1862 newspapers: Cumberland Ford camp, Flat Lick, Manchester (Morgan's division).
+- https://historynet.com/steamboat-retreat-mill-springs-battle/ - quotes Crittenden's report on what was left at Beech Grove.
+- https://tcwpa.org/wp-content/uploads/2023/02/Nonconnah-Creek.docx.pdf - quotes Skelton's report (7th Indiana Cavalry, "Camp Howard").
+- https://tngenweb.org/records/madison/history/claybrook/clayb-15.htm - Martin B. Key diary quote; Camp Fair (Camp Beauregard) west of Jackson.
+
+## Modern summaries, markers, archaeology
+- https://www.tn.gov/content/dam/tn/environment/archaeology/documents/researchseries/arch_RS_14_TnCivilWarSurvey.pdf - Tennessee Civil War survey (first 100k characters read); background only, its county table was not in the part read.
+- https://static1.squarespace.com/static/5e7a5e5211f9e64d7634f49d/t/5fb1793a1c7089551a1f1398/1605466438822/CivilWarDiscoveryTrail_2018updates.pdf - Bowling Green Civil War Discovery Trail: forts, Lost River Cave camp, Octagon Hall.
+- https://heritage.ky.gov/Documents/KYCivilWarHeritageGuide.pdf - Octagon Hall camp (Feb 13, 1862); South Union encampments.
+- https://17thky.blogspot.com/2012/11/russellville-campsites.html - Russellville and South Union camps.
+- https://17thky.blogspot.com/2012/03/crumps-landing-mar-13-1862.html - Crump's Landing and Savannah context.
+- https://www.civilwaralbum.com/misc16/campalcorn1.htm - Camp Alcorn, Hopkinsville.
+- https://www.hmdb.org/m.asp?m=88921 - Hopkinsville fairgrounds camp 1 mi north of town, Forrest headquarters.
+- https://filsonhistorical.org/wp-content/uploads/publicationpdfs/76-4-4_Confederate-Operations-in-the-Jackson-Purchase-A-History-of-Camp-Beauregard-Kentucky_Ullrich-Dieter-C..pdf - Camp Beauregard location, units, burning.
+- https://campus.murraystate.edu/academic/j_ky_arch/Journal_Kentucky_Archaeology/Vol_1_No_2/Parsons_Fort_Heiman.htm - Fort Heiman archaeology (National Park Service land).
+- https://transportation.ky.gov/Archaeology/Reports/Phase%20II%20Archaeological%20Evaluations%20of%20Camp%20Dick%20Robinson,%20Garrard%20County,%20Kentucky.pdf - Camp Dick Robinson layout and archaeology.
+- https://en.wikipedia.org/wiki/West_Tennessee_Raids - Forrest's Dec 1862 itinerary (many route rows).
+- https://en.wikipedia.org/wiki/Morgan%27s_Christmas_Raid - Bear Wallow, Bacon Creek stockade, Elizabethtown, Muldraugh trestles, Rolling Fork.
+- https://npshistory.com/handbooks/historical/10/hh10b.htm - Shiloh handbook: Savannah, Crump's Landing.
+- https://home.nps.gov/shil/learn/historyculture/upload/Davis-Bridge-Accessible.pdf - Davis Bridge, Crum's Mill crossing, Boneyard Road.
+- https://www.tcwpa.org/battle-site/bolivar-middleburgh/ , /battle-site/bolivar/ , /battle-site/bolivar-wagon-train/ , /battle-site/lafayette-rossville , /battle-site/collierville-lafayette/ - Tennessee Civil War Preservation Association battlefield assessments (collierville-lafayette: no row, train ambush with no camp).
+- https://www.hmdb.org/m.asp?m=146444 and m=146440 - Johnsonville, Paris Landing, Pilot Knob batteries.
+- https://shilohnick.blogspot.com/2009/06/paris-tn.html - Paris skirmish ridge on Hwy 54.
+- https://palmersvillehistoricalsociety.com/2026/05/24/5850/ - Lochridge Mill ford skirmish.
+- https://sites.rootsweb.com/%7Etnweakle/GREENFIELD_BOOK3.pdf - Weakley County history: Dresden camp, Lochards Mill, Union City camps of instruction.
+- https://www.hmdb.org/m.asp?m=74877 - Adamsville, Stoney Lonesome, Crump's Landing camps.
+- https://www.hmdb.org/m.asp?m=58777 - C.S.A. Camp Trenton, 1.4 mi west of marker.
+- https://www.hmdb.org/m.asp?m=102393 - Fort Wright, Randolph (~6,000 camped).
+- https://www.hmdb.org/m.asp?m=155918 and m=155920 - Camp Brown, Union City.
+- https://www.hmdb.org/m.asp?m=84350 and m=84338 - Camp Wildcat: Confederate camp marker; Schoepf at London.
+- https://explorekyhistory.ky.gov/items/show/613 - Cain's Store campsite (McCook's brigade).
+- https://history.ky.gov/markers/duttons-hill-battle - Dutton's Hill.
+- https://explorekyhistory.ky.gov/items/show/756 - Confederate retreat from Perryville via Harrodsburg and Bryantsville.
+- https://32ndmississippi.blogspot.com/2012/10/reaching-cumberland-gap.html - Bragg's retreat through Crab Orchard, London, Barbourville.
+- https://www.oocities.org/heartland/Orchard/7916/Glasgow.html - Glasgow and Cave City (anonymous page, low weight).
+- https://history.ky.gov/markers/fort-williams - Fort Williams, Glasgow.
+- https://www.oocities.org/ind32ndinfantry/bfrs.html - Rowlett's Station.
+- https://explorekyhistory.ky.gov/items/show/32 - Tompkinsville camp overrun.
+- https://www.hmdb.org/m.asp?m=98891 and m=98884 - Burkesville crossing; Union camp at Marrowbone 10 mi west.
+- https://kynghistory.ky.gov:443/Our-History/History-of-the-Guard/Documents/ThePaperTrailoftheCivilWarinKY18611865%202.pdf - Kentucky National Guard history: Cave City Confederate camp, Camp Andy Johnson, Camp Boyle, Hopkinsville.
+- https://explorekyhistory.ky.gov/items/show/854 - Saratoga church skirmish (Lyon County).
+- https://www.hmdb.org/m.asp?m=123268 - Cadiz courthouse burned.
+- https://history.ky.gov/markers/last-skirmish-in-ky - Eddyville (site now under Lake Barkley).
+- https://www.hmdb.org/m.asp?m=39984 , m=41845 , m=72222 - Munfordville and Parker's Crossroads markers (background only; no new camp spots).
+- https://www.nps.gov/misp/union-advances.htm - Mill Springs campaign context.
+
+## Tried and found nothing useful
+- civilwar.com "official-record" pages: demo pages with no real Official Records text.
+- civilwarindex.com OR Volume 17 chapter 29: list of events only.
+- heritage.ky.gov KyCivilWarSitesReptJan2025.docx: came back as binary data, unreadable.
+- NPS Mill Springs aftermath and prelude pages: no camp details.
+- Womack (16th TN) and Busbey (1st KY) diaries: nothing in this region.
+
+## Gaps for the next run (search budget ran out)
+- Munfordville siege camps (Bragg, Sept 1862), Perryville approach bivouacs (Mackville, Springfield, Doctor's Creek), Union camps at Jackson TN 1862-63, Memphis-area camps (Fort Pickering, Camp Grierson), Fort Pillow 1861-62 camps, Whitley County (Williamsburg), Todd/Simpson county camps, and the full Official Records text for Forrest's 1862 and 1864 reports.
+
+### wv
+# West Virginia sources covered (run1-websearch-2026-12-21)
+
+Main finding: the West Virginia Archives "Sesquicentennial" day pages (archive.wvculture.org/History/sesquicentennial/YYYYMMDD.html) transcribe Official Records reports, period newspapers and letters for each event. They are the richest open source for this region. The monthly index pages (e.g. 186110.html) list every dated event, and many more day pages remain to mine.
+
+## Period diaries and regimental histories
+- https://resources.ohiohistory.org/onlinedoc/hayes/chapterxv.html - Hayes diary, 23rd Ohio, Jul-Oct 1861: camps at Weston, Buckhannon, Tygart Valley, French Creek, Flatwoods, Sutton, Powell Mtn, Cross Lanes, Camp Sewell
+- https://resources.ohiohistory.org/onlinedoc/hayes/chapterxvii.html - Hayes, Jan-Mar 1862: Camp Union (Fayetteville), Camp Hayes (Raleigh), Shumate farm and Hunly's skirmishes
+- https://resources.ohiohistory.org/hayes/browse/chapterxviii.html - Hayes, Apr-May 1862: Beckley's residence, Price's farm, Dr. McNutt's land at Shady Spring, Flat Top, Miller's Tannery, Princeton, Camp Creek
+- https://resources.ohiohistory.org/hayes/browse/chapterxxi.html - Hayes, Dec 1862-Jul 1863: Camp Maskell/Reynolds, Tompkins Farm, 30th Ohio camp, Camp White
+- https://resources.ohiohistory.org/onlinedoc/hayes/chapterxxii.html - Hayes, Jul-Dec 1863: Piney River works abandoned, Meadow Bluff and the named houses on the Lewisburg raid
+- https://gutenberg.org/files/45233/old/45233-h/45233-h.htm - Hewitt, History of 12th WVa: Beverly camps, Mingo Flats, New Creek, Lost River, Capon Springs (only the first 100k characters read)
+- https://ldsgenealogy.com/OH/books/Itinerary-of-the-Seventh-Ohio-volunteer-infantry-1861-1864-with-roster-portraits-and-biographies-part-8.htm - 7th Ohio itinerary: Taylor's farm (Loup Creek), Cassidy's Mill, Hawkins/Kenton farms, Camp Tyler, Pine Levels/"Camp Starvation" (the site says its transcription may contain machine errors)
+- https://museum.dmna.ny.gov/unit-history/cavalry/1st-cavalry-regiment/account-encounter-august-7-1864-moorefield-west-virginia - Bradley Johnson letter on the Moorefield camp and rout
+- https://150yearsago.library.virginia.edu/2011/11/24/1861-november-24-4/ - Templeton (23rd Ohio) letter; only names Camp Ewing and Camp Union, no row added
+
+## WV Archives Sesquicentennial day pages (Official Records, newspapers)
+- 18610702.html - Hoke's Run: abandoned Confederate camps, Camp Stephens, Camp Brown, Hainesville
+- 18610711.html - Rich Mountain: Camp Garnett equipage destroyed, Fulkerson's retreat route
+- 18610712.html - Laurel Hill camp captured (40 wagons), Pegram at Kettel's house
+- 18610713a.html - Corrick's Ford: wagons overturned in the ford, retreat into the wilderness
+- 18610717.html - Scary Creek, Camp Two Mile, Poca entrenchment, Bunker Hill on Upton Creek
+- 18610729.html - Wise's retreat: 1,200+ arms along the road, Gauley bridge burned
+- 18610826.html - Cross Lanes rout of the 7th Ohio; Floyd's Camp Gauley
+- 18610912.html - Cheat Mountain: Elkwater, Marshall's store, Henry Thomas farm, Slaven's Cabin
+- 18610924.html - Romney/Hanging Rock: Kercheval's field, Lanier Cooper's house, Branch Mountain camp, Camp Buffalo
+- 18611003.html - Greenbrier River (Camp Bartow): Yager's house, Union discards
+- 18611006.html - Union withdrawal from Big Sewell: abandoned wagons
+- 18611030.html - Ambush near Camp Bartow
+- 18611110.html - Floyd's retreat from Cotton Hill: Camp Dickerson, Blake farm, McCoy's Mill, Camp Piney, Laurel Creek
+- 186110.html - October 1861 timeline (Watt Cool farm, Miller's Ferry road junction, Springfield, Camp Enyart)
+- 18620103.html - Huntersville raid: depot burned, Nap's Creek
+- 18620104.html - Romney Expedition: Bath garrison flight, "Camp Nary Camp" at Unger's Store
+- 18620107.html - Blue's Gap: mill and Blue's house quarters burned, guns abandoned
+- 18620112.html - Siber's Logan expedition: retreat route, Pack farm
+- 18620214.html - Bloomery Gap: militia camp surprised, wagons taken; Paw Paw
+- 18620501.html - Clark's Hollow house fight; Camp Flat Top Mountain
+- 18620513.html - Fremont at Franklin (one line only)
+- 18620517.html - Princeton burned and evacuated; Cox fell back to Flat Top
+- 18620523.html - Lewisburg rout: Greenbrier bridge burned, gear thrown away; Meadow Bluff
+- 18620621a.html - Crook's report: Heth fled Salt Sulphur Springs; Alderson's Ferry camp
+- 18620910.html - Loring's advance and Lightburn's retreat: McCoy's, Cotton Hill, Camp Piatt, stores burned
+- 18621229.html - Milroy's train attacked 5 mi below Moorefield
+- 1863jonesimboden.html - Jones-Imboden raid OR reports (first 100k characters read)
+- 18630330.html - Jenkins at Point Pleasant: Hall's house, Carter's camp
+- 18630819.html - Dry Creek/White Sulphur Springs and Averell's retreat
+- 18630911.html - Union camp at Moorefield surprised; Petersburg camp
+- 18631106.html - Droop Mountain rout and Lewisburg stores abandoned
+- civilwar/alleghenymountain01.html - Camp Allegheny log cabins (1928 Hand Book)
+- civilwar/bulltown02.html - Fort Bulltown on the Cunningham farm, Falls Mill, Salt Lick Bridge (Cook 1933)
+- civilwar/burningofsutton02.html - Sutton post burned (OR record of events)
+- civilwar/hurricanebridge02.html - Hurricane Bridge camp (1863 soldier's poem)
+
+## Markers and local history
+- https://www.hmdb.org/m.asp?m=211925 - Philippi Confederate retreat
+- https://www.hmdb.org/m.asp?m=34437 - Laurel Hill encampment (Mustoe farm)
+- https://www.hmdb.org/m.asp?m=23585 - Rich Mountain Hart House
+- https://www.hmdb.org/m.asp?m=137854 - Camp Piatt
+- https://www.hmdb.org/m.asp?m=59262 - Crook's occupation of Union (Monroe)
+- https://www.jeffersoncountyhlc.org/?p=1081 - Jefferson County c.1910 UCV markers (Myers Ford, Keyes Switch, Blazer's camp, Wagely's Shop, Packett farm, White House Farm)
+- https://historichampshire.org/civilwar/rom-cw.htm - Romney: Camp Washington on the G. W. Washington farm, Blue's Gap, retreat across the South Branch
+- https://civilwarnotebook.blogspot.com/2010/11/surprise-and-capture-of-rebel-camp.html?m=1 - 1862 Davenport Gazette item on Bloomery Gap (used only to confirm)
+
+## Not reached or not yet mined
+- The web search budget ran out before searches on Tucker (St. George, Holly Meadows), Webster (Fort Pickens, the Glades), Lewis/Weston garrison camps, Pendleton camp specifics, Wyoming/McDowell, and the Moorefield winter camps.
+- Hayes diary chapters XVI (Oct-Dec 1861), XIX-XX and XXIII were not read.
+- The last 20k characters of the Hayes XVIII page, the 12th WVa history and the Jones-Imboden page were not read.
+- archive.org, HathiTrust and Cornell were not used (blocked).
+- Next step: walk the WV Archives monthly index pages 186106 through 186504 and fetch every day page.
+
+## Run 2: Official Records bulk (archive.org djvu text)
+
+Downloaded: s1_011902.txt s1_0121.txt s1_012302.txt s1_012501.txt s1_012701.txt s1_013004.txt s1_013203.txt s1_013601.txt s1_013702.txt s1_013802.txt s1_013803.txt s1_014003.txt s1_014902.txt 
+Still needed (blocked mirrors *.ca.archive.org / *.eu.archive.org): see scripts/or_ids.txt minus downloaded
+HathiTrust: blocks automated access itself (its own 403 page).
