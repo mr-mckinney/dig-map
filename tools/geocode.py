@@ -6,6 +6,7 @@
 # (download DomesticNames_<ST>_Text.zip for TN KY VA WV GA AL MS NC MD PA from
 # https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/ and unzip into geo/gnis/;
 # geo/ is a working folder and isn't kept in the repo).
+# tools/geocode_by_hand.csv names the exact USGS place for leads read by hand; tools/geocode_skip.csv lists leads to leave without a spot.
 # Output: geo/lead_places.csv (id, lat, lon, how, matched, note).
 # By default only leads that have no map spot in leads.json yet are placed (new leads), so spots made
 # earlier stay exactly as they were. --all places every lead again; --redo <file> places the listed ids again.
@@ -105,12 +106,17 @@ if '--redo' in sys.argv:   # --redo <file>: place these lead ids again (one per 
 gp = os.path.join(base, 'geo', 'lead_places.csv')
 keep = [r for r in csv.DictReader(open(gp))] if done and os.path.exists(gp) else []
 skip = {r['id'] for r in csv.DictReader(open(os.path.join(base, 'tools', 'geocode_skip.csv')))}   # looked at by hand: the name match is not where the camp was
+by_hand = {r['id']: r for r in csv.DictReader(open(os.path.join(base, 'tools', 'geocode_by_hand.csv')))}   # the passage settles which named place it is, but its spelling or a missing county hides it
 todo = [r for r in rows if r['id'] not in done and r['id'] not in skip]
 keep = [r for r in keep if r['id'] not in {t['id'] for t in todo}]
 out = []; c = collections.Counter()
 for r in todo:
-    p = None
-    if '/' in r['county']:
+    p = None; h = by_hand.get(r['id'])
+    if h:
+        f = sorted((f for f in idx[(h['state'], norm(h['feature']))] if f[1] == norm(h['county'])), key=lambda f: RANK.get(f[0], 7))
+        if not f: sys.exit(f"{r['id']}: no {h['feature']} in {h['county']} County, {h['state']}")
+        p = f[0][2], f[0][3], 'place', f"{f[0][4]} ({f[0][0].lower()}, {h['county']} County)", h['why']
+    elif '/' in r['county']:
         # the source leaves it between two or more counties: look for the named place in each, else the first county's middle
         parts = [x.strip() for x in r['county'].split('/') if x.strip()]
         for i, cty in enumerate(parts):

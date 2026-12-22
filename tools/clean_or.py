@@ -3,6 +3,7 @@
 #   python3 tools/clean_or.py                      fix scan errors and dates using the stored passages
 #   python3 tools/clean_or.py --text-dir <folder>  also extend quotes to whole sentences and date them from the
 #                                                  whole report; <folder> holds the volumes as s1_<vol>.txt (tools/dl_or.sh)
+#                                                  Without it, rows cleaned before keep their quote and date.
 #   python3 tools/clean_or.py --dry-run            report only
 #   python3 tools/clean_or.py --selftest
 #
@@ -298,6 +299,9 @@ def main():
         st = f"state from the place named ({fix['place']})" if fix else 'state from nearby text'
         std = f"auto-extracted from OCR; {st}; verify on page; dated line above: {x['above'] or 'none'}; date: {how}" + (f"; not settled: {', '.join(flags)}" if flags else '')
         r['notes'] = STD.sub(lambda m: std, r['notes'], count=1) if STD.search(r['notes']) else r['notes']
+        if not tdir and 'dated line above:' in x['old']['notes']:   # cleaned before, maybe from the volumes: only the reviewed lists apply
+            r['quote'], r['date_start'], how = x['old']['quote'], x['old']['date_start'], 'kept from an earlier run'
+            r['notes'] = re.sub(r'state from (?:nearby text|the place named \([^;]*\))(?=;)', lambda m: st, x['old']['notes'], count=1)
         n['date: ' + re.sub(r'"the .*?"', '"the Nth"', re.sub(r"'the .*?'", "'the Nth'", re.sub(r'\(.*?\)', '', re.sub(r'from .(?:ult|inst)\S+', 'from ultimo or instant', re.sub(r'says \w+day the \d+', 'names a weekday', how)))))] += 1; n['flagged'] += bool(flags)
         c = checked.get(r['id'])
         if c:
