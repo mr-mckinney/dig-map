@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Dig Map practice page</title>
+</head>
+<body>
+<p>Opening the practice copy...</p>
+<script>
+// Practice copy of Dig Map for testing screens. It loads the app's own files with made-up finds and a made-up GPS spot.
+// Nothing here is saved or shared: it never loads config.js (so it can't reach the family's database), and it swaps the
+// phone's storage for a throwaway one (so it can't touch what the app keeps on this phone).
+// Add ?duane to have pretend finds come in from a second phone. Add ?empty to start with no finds.
+(async () => {
+  const ask = new URLSearchParams(location.search), spot = [36.1497, -86.8133], now = Date.now(), min = 60000;
+  const keepIn = {};
+  const store = { getItem: k => k in keepIn ? keepIn[k] : null, setItem: (k, v) => { keepIn[k] = String(v); }, removeItem: k => { delete keepIn[k]; }, clear: () => {}, key: i => Object.keys(keepIn)[i] ?? null, get length() { return Object.keys(keepIn).length; } };
+  Object.defineProperty(window, 'localStorage', { value: store });
+  if (window.localStorage !== store) { document.body.textContent = 'This browser cannot run the practice copy.'; return; }
+  const idb = window.indexedDB, open = idb.open.bind(idb); idb.deleteDatabase('practice-digmap-finds');
+  Object.defineProperty(window, 'indexedDB', { value: { open: (n, v) => open('practice-' + n, v) } });
+  Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => {} } });
+  let step = 0; // the made-up GPS spot moves a few yards after each reading, like someone walking
+  Object.defineProperty(navigator, 'geolocation', { value: { watchPosition(cb) { const go = () => { step++; cb({ coords: { latitude: spot[0] + step * 2e-5, longitude: spot[1] + (step % 5) * 3e-5, accuracy: 5 } }); }; setTimeout(go, 300); return setInterval(go, 6000); }, clearInterval } });
+  const pic = (a, b) => { const c = document.createElement('canvas'); c.width = 800; c.height = 600; const x = c.getContext('2d'); x.fillStyle = a; x.fillRect(0, 0, 800, 600); x.fillStyle = b; x.beginPath(); x.arc(400, 300, 170, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '40px sans-serif'; x.textAlign = 'center'; x.fillText('Practice photo', 400, 560); return c.toDataURL('image/jpeg', .7); };
+  const find = (cat, by, ago, dx, dy, more) => ({ place: 'p', cat, metal: '', depth: null, note: '', lat: spot[0] + dy, lon: spot[1] + dx, acc: 5, at: now - ago * min, by, byName: by[0].toUpperCase() + by.slice(1), source: 'app', ...more });
+  const far = 9e-4;
+  const data = { places: { p: { name: 'Practice field', center: spot, created: now, status: 'hunted', notes: '' } }, finds: {} };
+  if (!ask.has('empty')) data.finds = {
+    a: find('Button', 'kyle', 50, far, 0, { photoId: 'x', depth: 7, note: 'Eagle on the front', metal: 'Brass/copper' }), b: find('Bullet', 'duane', 45, -far, 2e-4), c: find('Bullet', 'duane', 40, -far, -6e-4, { photoId: 'y' }),
+    d: find('Coin', 'deborah', 35, 3e-4, far), e: find('Plate/buckle', 'michael', 30, -4e-4, -far), f: find('Relic', 'julie', 25, 6e-4, -far), g: find('Bottle/glass', 'deborah', 20, 0, 1.2e-3), h: find('Big iron', 'kyle', 15, far, 6e-4), i: find('Trash', 'julie', 12, far, -5e-4), j: find('Other', 'michael', 10, -far, 8e-4) };
+  data.photos = { x: { find: 'a', data: pic('#5d4a36', '#c9a24a'), at: now, by: 'kyle' }, y: { find: 'c', data: pic('#3f5a3a', '#a9a9a9'), at: now, by: 'duane' } };
+  if (ask.has('empty')) data.photos = {};
+  for (const [k, v] of Object.entries({ me: { id: 'julie', name: 'Julie', color: '#f06292', swingIn: 36 }, tourDone: true, place: 'p', localdata: data, look: ask.get('look') || '' })) store.setItem('digmap.' + k, JSON.stringify(v));
+  if (ask.has('duane')) { let n = 0; setInterval(() => { const id = 'n' + ++n, doc = find(['Bullet', 'Button', 'Other'][n % 3], 'duane', 0, -5e-4, n * 1e-4); window.DigMap.store.data.finds[id] = doc; window.dispatchEvent(new CustomEvent('digmap:data', { detail: { col: 'finds', id, type: 'added', doc, fromServer: true, initial: false } })); }, 15000); }
+  const html = (await (await fetch('../index.html', { cache: 'no-store' })).text()).replace(/<script src="config\.js[^>]*><\/script>/, '').replace('<head>', '<head><base href="../">');
+  if (/config\.js/.test(html)) { document.body.textContent = 'Practice copy stopped: config.js is still in the page.'; return; }
+  document.open(); document.write(html); document.close();
+})();
+</script>
+</body>
+</html>

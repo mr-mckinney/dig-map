@@ -33,7 +33,7 @@ function familyCode() {
 let me = LS.get('me', null); // {id,name,color,swingIn,kinds}
 
 // ---------- storage layer (Firestore or local fallback) ----------
-const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, notes: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {}, events: {}, modelLog: {}, chatLeads: {}, chats: {}, owners: {} }, listeners: [] };
+const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, notes: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {}, events: {}, modelLog: {}, chatLeads: {}, chats: {}, owners: {}, photos: {} }, listeners: [] };
 let fb = null;
 async function initStore() {
   const cfg = window.DIGMAP_CONFIG?.firebase;
@@ -47,7 +47,9 @@ async function initStore() {
       fb = { fs, db, code };
       store.mode = 'shared';
       for (const col of Object.keys(store.data)) {
-        fs.onSnapshot(fs.collection(db, 'families', code, col), snap => {
+        // Photos are big: only the last 30 days sync by themselves. Older ones load when opened (DigMap.fetchDoc).
+        const ref = fs.collection(db, 'families', code, col);
+        fs.onSnapshot(col === 'photos' ? fs.query(ref, fs.where('at', '>', Date.now() - 30 * 864e5)) : ref, snap => {
           snap.docChanges().forEach(ch => {
             if (ch.type === 'removed') delete store.data[col][ch.doc.id];
             else store.data[col][ch.doc.id] = ch.doc.data();
@@ -86,7 +88,8 @@ function emit(name, detail) { try { window.dispatchEvent(new CustomEvent('digmap
 window.DigMap = { get store() { return store; }, get map() { return map; }, get here() { return here; }, get me() { return me; },
   put: (...a) => put(...a), del: (...a) => del(...a), dialog: (...a) => dialog(...a), close: () => close(), toast: m => toast(m),
   uid: () => uid(), logEvent: (...a) => logEvent(...a), profile: id => profile(id), dist: (a, b) => dist(a, b), dayOf: t => dayOf(t),
-  currentPlace: () => currentPlace(), CATS, FAMILY, esc };
+  currentPlace: () => currentPlace(), CATS, FAMILY, esc, familyCode: () => familyCode(),
+  fetchDoc: async (col, id) => store.data[col][id] || (fb ? (await fb.fs.getDoc(fb.fs.doc(fb.db, 'families', fb.code, col, id))).data() : null) || null };
 window.DigMapHooks = window.DigMapHooks || {};
 // Every action is logged with who and when, so the daily check can learn from it.
 function logEvent(type, detail) {
@@ -100,10 +103,12 @@ function syncError(e) {
   syncNote('Shared map problem: ' + code);
   if (!syncErrShown) { syncErrShown = true; toast('Saved on this phone, but the shared map said: ' + code); }
 }
+// The copy in local storage (about 5 MB at most) leaves photos out, so they can't crowd out finds, notes and walks.
+function saveLocal() { const { photos, ...rest } = store.data; LS.set('localdata', rest); }
 function put(col, id, obj) {
   // Save on this phone right away; send to the shared map in the background.
   store.data[col][id] = obj;
-  LS.set('localdata', store.data);
+  saveLocal();
   changed();
   if (fb) {
     let done = false;
@@ -117,7 +122,7 @@ function put(col, id, obj) {
 async function del(col, id) {
   delete store.data[col][id];
   if (fb) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'families', fb.code, col, id)).catch(() => {});
-  else LS.set('localdata', store.data);
+  else saveLocal();
   changed();
 }
 let changeTimer = 0;
