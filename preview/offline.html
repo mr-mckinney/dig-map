@@ -1,0 +1,4 @@
+<!doctype html><meta charset=utf-8><title>offline switch</title><body><pre id=o></pre><button id=on>No signal</button><button id=off>Signal back</button><script>
+const show=async()=>{let t='offline switch: '+await caches.has('dmprev-offline')+'\n';for(const k of await caches.keys())if(k.startsWith('dmprev')){const c=await caches.open(k),ks=await c.keys();t+=k+' '+ks.length+'\n'+(k.includes('app')?ks.map(r=>'   '+r.url).join('\n')+'\n':'')}o.textContent=t};
+on.onclick=async()=>{await caches.open('dmprev-offline');show()};off.onclick=async()=>{await caches.delete('dmprev-offline');show()};show();
+</script>

@@ -1,0 +1,1 @@
+window.DIGMAP_CONFIG={chatUrl:'https://example.invalid/'};
