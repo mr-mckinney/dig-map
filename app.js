@@ -21,7 +21,7 @@ function familyCode() {
   if (m) { LS.set('family', m[1]); return m[1]; }
   return LS.get('family', '');
 }
-const me = LS.get('me', null); // {id,name,color,swingIn}
+let me = LS.get('me', null); // {id,name,color,swingIn,kinds}
 
 // ---------- storage layer (Firestore or local fallback) ----------
 const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {} }, listeners: [] };
@@ -90,7 +90,7 @@ function dialog(html, bind) {
   $('dlgBody').innerHTML = html; $('dlg').hidden = false;
   bind?.($('dlgBody'));
 }
-function close() { $('dlg').hidden = true; $('dlgBody').innerHTML = ''; }
+function close() { $('dlg').hidden = true; $('dlgBody').innerHTML = ''; setTimeout(() => map?.invalidateSize(), 60); }
 function toast(msg) {
   const t = document.createElement('div'); t.textContent = msg;
   Object.assign(t.style, { position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', background: '#e8c15a', color: '#1b1608', padding: '12px 18px', borderRadius: '12px', zIndex: 3000, fontWeight: 700, maxWidth: '90vw' });
@@ -128,32 +128,96 @@ function checklist(title, steps, done) {
     $('ckDone').onclick = () => { close(); done?.(); };
   });
 }
-function firstRun() {
-  if (me) return;
-  dialog(`<h2>Welcome to Dig Map</h2>
-    <label class="field"><span>Your name</span><input id="nm" type="text" autocomplete="name"></label>
-    <label class="field"><span>How wide is your detector swing? Measure with a tape, in inches</span><input id="sw" type="number" inputmode="numeric" value="36" min="6" max="120"></label>
-    <label class="field"><span>Your color on the map</span><select id="cl">${COLORS.map((c, i) => `<option value="${c}">${['Gold', 'Blue', 'Pink', 'Green', 'Orange', 'Purple'][i]}</option>`).join('')}</select></label>
-    <div class="row"><button id="go" class="brass">Next</button></div>`, () => {
-    $('go').onclick = async () => {
-      const name = $('nm').value.trim(); if (!name) { $('nm').focus(); return; }
-      const p = { id: uid(), name, color: $('cl').value, swingIn: Math.max(6, +$('sw').value || 36) };
-      LS.set('me', p); await put('people', p.id, p);
-      checklist('One-time setup', FIRST_STEPS, () => location.reload());
-    };
-  });
+const HUNT_KINDS = ['Coins and modern stuff', 'Civil War relics', 'Old-timey stuff (bottles, trash pits)'];
+function firstRun(force) {
+  if (!force && LS.get('tourDone', false)) return;
+  const cur = LS.get('me', null) || {};
+  const screens = [
+    () => `<h2>Welcome to Dig Map</h2>
+      <p>Dig Map does two things:</p>
+      <p><b>Hunting:</b> one shared map where everyone in the family sees where each of you walked and what you dug.</p>
+      <p><b>Research:</b> a list of likely Civil War camps and old places to hunt, each with the old letter or report it came from.</p>
+      <p>Setting it up takes about 10 minutes. You will need:</p>
+      <p>1. A <b>tape measure</b> and your <b>detector</b>.<br>2. Wi-Fi or signal, to download one free app.</p>`,
+    () => `<h2>Who are you?</h2>
+      <label class="field"><span>Your name</span><input id="nm" type="text" autocomplete="name" value="${esc(cur.name || '')}"></label>
+      <label class="field"><span>Your color on the map</span><select id="cl">${COLORS.map((c, i) => `<option value="${c}"${cur.color === c ? ' selected' : ''}>${['Gold', 'Blue', 'Pink', 'Green', 'Orange', 'Purple'][i]}</option>`).join('')}</select></label>`,
+    () => `<h2>Measure your swing</h2>
+      <p>The map colors in the ground you have covered, so it needs to know how wide you sweep.</p>
+      <p>1. Hold your detector and swing it the way you normally do.<br>2. Have someone measure, with the tape, from the far left edge of the coil to the far right edge.</p>
+      <label class="field"><span>Your swing, in inches</span><input id="sw" type="number" inputmode="numeric" min="6" max="120" value="${esc(cur.swingIn || '')}" placeholder="for example 36"></label>`,
+    () => `<h2>What do you like to hunt for?</h2><p>Pick any that fit. You can change this later.</p>
+      ${HUNT_KINDS.map(k => `<label class="step"><input type="checkbox" data-kind="${esc(k)}"${(cur.kinds || []).includes(k) ? ' checked' : ''}><span>${esc(k)}</span></label>`).join('')}`,
+    () => `<h2>Get the free tracking app</h2>
+      <p>Organic Maps records where you walk while your phone is locked in your pocket. Dig Map then draws it on the shared map. Tick each step when it's done.</p>
+      ${FIRST_STEPS.slice(0, 4).map((t, i) => `<label class="step"><input type="checkbox" class="must"><span>${t}</span></label>`).join('')}
+      <p><a href="https://play.google.com/store/apps/details?id=app.organicmaps" target="_blank" rel="noopener" style="color:var(--brass)">Open Organic Maps in the Play Store</a></p>`,
+    () => { showTab('hunt'); return `<h2>The Hunting tab</h2>
+      <p><b>The map:</b> the blue dot is you. Each person's path shows in their color, and red shading means nobody has been there yet.</p>
+      <p><b>Start a hunt</b> and <b>End the hunt:</b> short checklists so recording is on and the path gets saved.</p>
+      <p><b>Dug target:</b> tap it when you dig something and pick what it was.</p>
+      <p><b>Upload Organic Maps:</b> adds your walked path after the hunt.</p>
+      <p><b>Past hunts near me:</b> fields you've hunted before, closest first.</p>`; },
+    () => { showTab('research'); return `<h2>The Research tab</h2>
+      <p>A list of places where soldiers camped, marched, fought or ran off in a hurry.</p>
+      <p><b>Stars</b> show how sure we are of the spot: 5 stars is a named farm or mill, 1 or 2 stars is a long shot.</p>
+      <p><b>Read the source</b> opens the old report or letter it came from.</p>
+      <p>Mark each one as asked, hunted or skip, so you remember where you stand.</p>`; },
+    () => { showTab('hunt'); return `<h2>Last step: put Dig Map on your home screen</h2>
+      <label class="step"><input type="checkbox" class="must"><span>${FIRST_STEPS[4]}</span></label>
+      <p>That's it. You can see this tour again any time with the <b>Help</b> button at the top.</p>`; }
+  ];
+  let i = 0;
+  const show = () => {
+    dialog(`${screens[i]()}<p class="muted">Step ${i + 1} of ${screens.length}</p>
+      <div class="row">${i ? '<button id="tb">Back</button>' : ''}<button id="tn" class="brass">${i === screens.length - 1 ? 'Finish' : 'Next'}</button></div>`, b => {
+      const must = [...b.querySelectorAll('.must')];
+      const upd = () => { $('tn').disabled = must.some(x => !x.checked); };
+      must.forEach(x => x.onchange = upd); upd();
+      if (i) $('tb').onclick = () => { i--; show(); };
+      $('tn').onclick = () => {
+        if ($('nm')) { const n = $('nm').value.trim(); if (!n) { $('nm').focus(); return; } cur.name = n; cur.color = $('cl').value; }
+        if ($('sw')) { const w = +$('sw').value; if (!(w >= 6 && w <= 120)) { $('sw').focus(); toast('Enter your swing in inches, for example 36.'); return; } cur.swingIn = w; }
+        const kinds = [...b.querySelectorAll('[data-kind]')]; if (kinds.length) cur.kinds = kinds.filter(k => k.checked).map(k => k.dataset.kind);
+        if (i === screens.length - 1) {
+          // Same name already on the family map (new phone)? Use that person instead of making a duplicate.
+          const same = Object.entries(store.data.people).find(([, q]) => (q.name || '').trim().toLowerCase() === cur.name.toLowerCase());
+          cur.id = cur.id || (same ? same[0] : uid()); LS.set('me', cur); LS.set('tourDone', true); put('people', cur.id, cur);
+          me = cur; close(); $('who').textContent = cur.name; toast('All set'); return;
+        }
+        i++; show();
+      };
+    });
+  };
+  show();
 }
 
 // ---------- map ----------
 let map, layers = {}, here = null;
 function initMap() {
   map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([36.2, -86.8], 8);
+  // Free, keyless map pictures. Default: USGS aerial photo + USGS road names + USGS creeks (public domain).
+  // If the USGS photo pictures don't arrive, switch to Esri's aerial photo and labels automatically.
   const U = n => `https://basemap.nationalmap.gov/arcgis/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
-  const aerial = L.tileLayer(U('USGSImageryOnly'), { maxNativeZoom: 16, maxZoom: 21, attribution: 'USGS The National Map, USDA NAIP imagery' });
-  const topo = L.tileLayer(U('USGSTopo'), { maxNativeZoom: 16, maxZoom: 21, attribution: 'USGS The National Map' });
+  const E = n => `https://server.arcgisonline.com/ArcGIS/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
+  const usgsPhoto = L.tileLayer(U('USGSImageryOnly'), { maxNativeZoom: 16, maxZoom: 21, attribution: 'USGS The National Map, USDA NAIP' });
+  const usgsRoads = exportLayer('https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer', 'USGS roads');
+  const usgsNames = exportLayer('https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer', 'USGS place names');
   const water = L.tileLayer(U('USGSHydroCached'), { maxNativeZoom: 16, maxZoom: 21, opacity: .8 });
-  aerial.addTo(map); water.addTo(map);
-  L.control.layers({ 'Aerial photo': aerial, 'Map with road names': topo }, { 'Creeks and rivers': water }, { collapsed: false }).addTo(map);
+  const topo = L.tileLayer(U('USGSTopo'), { maxNativeZoom: 16, maxZoom: 21, attribution: 'USGS The National Map' });
+  const esriPhoto = L.tileLayer(E('World_Imagery'), { maxNativeZoom: 19, maxZoom: 21, attribution: 'Esri, Maxar, Earthstar Geographics' });
+  const esriRoads = L.tileLayer(E('Reference/World_Transportation'), { maxNativeZoom: 19, maxZoom: 21 });
+  const esriNames = L.tileLayer(E('Reference/World_Boundaries_and_Places'), { maxNativeZoom: 19, maxZoom: 21 });
+  const photoUSGS = L.layerGroup([usgsPhoto, usgsRoads, usgsNames]);
+  const photoEsri = L.layerGroup([esriPhoto, esriRoads, esriNames]);
+  photoUSGS.addTo(map); water.addTo(map);
+  const ctl = L.control.layers({ 'Aerial photo with roads': photoUSGS, 'Aerial photo (backup source)': photoEsri, 'Map with road names': topo }, { 'Creeks and rivers': water }, { collapsed: true }).addTo(map);
+  let ok = 0, bad = 0, switched = false;
+  usgsPhoto.on('tileload', () => ok++);
+  usgsPhoto.on('tileerror', () => { bad++; if (!switched && bad >= 3 && ok === 0) { switched = true; map.removeLayer(photoUSGS); photoEsri.addTo(map); toast('Using the backup map pictures'); } });
+  setTimeout(() => { if (!switched && ok === 0 && map.hasLayer(photoUSGS)) { switched = true; map.removeLayer(photoUSGS); photoEsri.addTo(map); } }, 8000);
+  let eok = 0; esriPhoto.on('tileload', () => eok++);
+  setTimeout(() => { if (switched && eok === 0) toast('Map pictures are not loading. Check your signal, then reload.'); }, 16000);
   layers.gaps = L.layerGroup().addTo(map);
   layers.tracks = L.layerGroup().addTo(map);
   layers.finds = L.layerGroup().addTo(map);
@@ -169,6 +233,17 @@ function initMap() {
       if (!map._centeredOnMe) { map.setView([here.lat, here.lon], 17); map._centeredOnMe = true; }
     }, () => {}, { enableHighAccuracy: true, maximumAge: 5000 });
   }
+}
+// ArcGIS dynamic map service drawn as see-through tiles (used for USGS road and place names)
+function exportLayer(url, attribution) {
+  const T = L.TileLayer.extend({
+    getTileUrl(c) {
+      const n = 2 ** c.z, size = 40075016.68557849 / n, o = 20037508.342789244;
+      const x0 = -o + c.x * size, y1 = o - c.y * size;
+      return `${url}/export?bbox=${x0},${y1 - size},${x0 + size},${y1}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image`;
+    }
+  });
+  return new T('', { maxZoom: 21, minZoom: 10, attribution });
 }
 // meters per screen pixel at a latitude and zoom
 const mpp = (lat, z) => 156543.03392 * Math.cos(lat * Math.PI / 180) / 2 ** z;
@@ -521,6 +596,15 @@ function showTab(t) {
   };
   window.addEventListener('online', () => $('net').textContent = ''); window.addEventListener('offline', () => $('net').textContent = 'No signal: saving on this phone');
   $('who').textContent = me ? me.name : '';
+  $('help').onclick = () => dialog(`<h2>Help</h2>
+    <div class="row"><button id="hTour" class="brass">Show me around again</button></div>
+    <div class="row"><button id="hReset">Start over as a new person</button></div>
+    <p class="muted">Starting over only resets this phone (your name, color, swing and the tour). Everyone's hunts and finds stay on the shared map.</p>
+    <div class="row"><button id="hClose">Close</button></div>`, () => {
+      $('hTour').onclick = () => firstRun(true);
+      $('hReset').onclick = () => { ['me', 'tourDone', 'place', 'hiddenHunts', 'localdata'].forEach(k => { try { localStorage.removeItem('digmap.' + k); } catch {} }); location.reload(); };
+      $('hClose').onclick = close;
+    });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   initMap();
   initStore().then(() => { drawHunt(); firstRun(); });
