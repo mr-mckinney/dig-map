@@ -658,6 +658,14 @@ function routeDist(r, l) { // straight-line corridor between two points
   const kx = Math.cos(r.a[0] * Math.PI / 180) * 111320, ky = 110540, xy = p => [p[1] * kx, p[0] * ky];
   return segDist(xy([l.lat, l.lon]), xy(r.a), xy(r.b));
 }
+document.addEventListener('click', async e => {
+  const b = e.target.closest?.('[data-copy]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const t = b.dataset.copy;
+  try { await navigator.clipboard.writeText(t); toast('Copied: ' + t); }
+  catch { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Copied: ' + t); } catch { toast('Copy did not work. Press and hold the address to copy it.'); } ta.remove(); }
+});
+
 // ---------- research map (state map with hotspots) ----------
 let rmap, rlayers = {}, routePick = null;
 const TN_BOUNDS = [[34.95, -90.3], [36.7, -81.6]];
@@ -671,9 +679,11 @@ function ownerHTML(l) {
   if (l.state !== 'TN') return '';
   const own = OWN_COUNTY_SITES[(l.county || '').trim()];
   const state = `https://tnmap.tn.gov/assessment/#/location/${l.lat.toFixed(5)}/${l.lon.toFixed(5)}/17`;
+  const copyText = l.addr || `${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}`;
+  const copyRow = `<br><span class="copyrow"><b>${esc((l.county || '').trim())} County</b>, ${l.addr ? esc(l.addr) : 'no street address here, coordinates ' + esc(copyText)} <button class="small copybtn" data-copy="${esc(copyText)}">Copy${l.addr ? ' address' : ''}</button></span>`;
   return own
-    ? `<br><a class="btnlink" style="margin-top:6px;padding:8px 12px" href="${own}" target="_blank" rel="noopener">Look up the owner</a> <span class="muted">${esc(l.county)} County keeps its own property records. Search the address or find the pin there.</span>`
-    : `<br><a class="btnlink" style="margin-top:6px;padding:8px 12px" href="${state}" target="_blank" rel="noopener">Look up the owner</a> <span class="muted">Opens the Tennessee property viewer at this spot. Tap the parcel under the pin to see the owner.</span>`;
+    ? `<br><a class="btnlink" style="margin-top:6px;padding:8px 12px" href="${own}" target="_blank" rel="noopener">Look up the owner</a> <span class="muted">${esc(l.county)} County keeps its own property records. Copy the address below and paste it into the search there.</span>${copyRow}`
+    : `<br><a class="btnlink" style="margin-top:6px;padding:8px 12px" href="${state}" target="_blank" rel="noopener">Look up the owner</a> <span class="muted">Opens the Tennessee property viewer. Pick the county, then paste the address into its search.</span>${copyRow}`;
 }
 const mapsLink = l => `https://www.google.com/maps/search/?api=1&query=${l.lat.toFixed(5)},${l.lon.toFixed(5)}`;
 function fitHTML(l) {
