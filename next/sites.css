@@ -1,0 +1,26 @@
+/* Confirmed sites and route guesses (sites.js) */
+.sitepin{width:30px;height:30px;border-radius:50%;background:#2e7d32;border:3px solid #fff;color:#fff;font:700 18px/24px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #111,0 2px 5px rgba(0,0,0,.6)}
+.sitepin.end{box-shadow:0 0 0 4px #ffeb3b,0 2px 5px rgba(0,0,0,.6)}
+.stoppin{width:28px;height:28px;border-radius:7px;background:#fff8e1;border:2px dashed #111;color:#111;font:700 16px/24px system-ui,sans-serif;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.6)}
+.sitecard{border:var(--bw) solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;background:var(--panel2)}
+.sitecard.bad{border:2px solid var(--warn)}
+.sitecard .top{display:flex;gap:12px;align-items:flex-start}.sitecard .top>div{flex:1;overflow-wrap:anywhere}
+.sitecard .edit{margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+#routePanel{z-index:1505;height:92vh;height:92dvh;max-height:none;transition:height .18s ease-out}
+#routePanel.half{height:52vh;height:52dvh;min-height:min(360px,92vh)}
+#routePanel .shead{padding-top:16px;padding-bottom:4px}#routePanel.drag{transition:none}
+.rg-guess{margin:4px 0 10px;padding:8px 10px;border-radius:8px;border:2px solid var(--accent);font-size:16px;line-height:1.35}
+.rgcard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:8px 0;padding:10px 12px;background:var(--panel)}
+.rgcard.on{outline:3px solid var(--accent);outline-offset:-1px;background:var(--panel2)}
+.rgcard i{flex:none;width:30px;height:8px;border-radius:4px;border:1px solid #111}
+.rgcard b{display:block;line-height:1.25}.rgcard span{font-size:15px}
+.rgwhy{padding-left:20px;margin:6px 0}.rgwhy li{margin:7px 0;line-height:1.4}
+.rgwhy button.lnk{all:unset;cursor:pointer;color:var(--accent);text-decoration:underline;padding:4px 0}
+.rgwhy button.lnk:focus-visible{outline:3px solid var(--accent)}
+.rgstop{border-left:4px solid var(--brass);padding:4px 0 4px 12px;margin:14px 0}
+.rgstop .bar{margin:6px 0 0}
+#routeChip{padding:0;gap:0;top:calc(var(--ot) + var(--tally,0px) + 10px)}#routeChip[hidden]{display:none}
+#routeChip button{background:none;border:0;color:inherit;font-weight:700;min-height:44px;padding:6px 14px}
+#routeChip button+button{border-left:1px solid currentColor;border-radius:0}
+.half .rg-more{display:block}

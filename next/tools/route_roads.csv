@@ -1,0 +1,84 @@
+name,kind,words,points
+Nashville and Murfreesboro Pike,pike,Murfreesboro+(pike|turnpike);Nashville pike;Nashville and Murfreesboro,Nashville:Davidson:TN;Antioch:Davidson:TN;La Vergne:Rutherford:TN;Smyrna:Rutherford:TN;Murfreesboro:Rutherford:TN
+Manchester Pike,pike,Manchester pike;Murfreesboro+Manchester,Murfreesboro:Rutherford:TN;Beechgrove:Coffee:TN;Manchester:Coffee:TN
+Manchester to Chattanooga stage road,road,Manchester+(Hillsboro|Pelham);Pelham road;Hillsboro road,Manchester:Coffee:TN;Hillsboro:Coffee:TN;Pelham:Grundy:TN;Tracy City:Grundy:TN;Jasper:Marion:TN;Chattanooga:Hamilton:TN
+Shelbyville Pike,pike,Shelbyville+(pike|turnpike|road),Murfreesboro:Rutherford:TN;Christiana:Rutherford:TN;Shelbyville:Bedford:TN
+Shelbyville to Fayetteville and Huntsville road,road,Fayetteville+(Shelbyville|Huntsville|pike);Huntsville+(road|pike),Shelbyville:Bedford:TN;Fayetteville:Lincoln:TN;Hazel Green:Madison:AL;Huntsville:Madison:AL
+Shelbyville to Tullahoma and Winchester road,road,Tullahoma+(Shelbyville|Winchester|road),Shelbyville:Bedford:TN;Tullahoma:Coffee:TN;Estill Springs:Franklin:TN;Winchester:Franklin:TN
+Nolensville Pike,pike,Nolensville,Nashville:Davidson:TN;Nolensville:Williamson:TN;Triune:Williamson:TN;Eagleville:Rutherford:TN
+Salem and Eagleville Pike,pike,Salem pike;Salem+(road|turnpike);Eagleville,Murfreesboro:Rutherford:TN;Salem:Rutherford:TN;Eagleville:Rutherford:TN
+Franklin and Columbia Pike,pike,(Franklin|Columbia)+(pike|turnpike),Nashville:Davidson:TN;Brentwood:Williamson:TN;Franklin:Williamson:TN;Thompson's Station:Williamson:TN;Spring Hill:Maury:TN;Columbia:Maury:TN
+Columbia to Pulaski and Athens road,pike,Pulaski+(pike|road|turnpike),Columbia:Maury:TN;Lynnville:Giles:TN;Pulaski:Giles:TN;Elkton:Giles:TN;Athens:Limestone:AL
+Hillsboro Pike,pike,Hillsboro+(pike|turnpike),Nashville:Davidson:TN;Leipers Fork:Williamson:TN
+Charlotte Pike,pike,Charlotte,Nashville:Davidson:TN;Charlotte:Dickson:TN
+Lebanon Pike,pike,Lebanon+(pike|turnpike|road),Nashville:Davidson:TN;Hermitage:Davidson:TN;Lebanon:Wilson:TN
+Murfreesboro and Lebanon Pike,pike,Lebanon+Murfreesboro;Jefferson+pike,Murfreesboro:Rutherford:TN;Lascassas:Rutherford:TN;Lebanon:Wilson:TN
+Lebanon and Sparta Turnpike,pike,Lebanon+(Sparta|Liberty|Alexandria|Smithville);Snow'?s Hill;Sparta+pike,Lebanon:Wilson:TN;Alexandria:DeKalb:TN;Liberty:DeKalb:TN;Smithville:DeKalb:TN;Sparta:White:TN
+Walton Road,road,Walton;Sparta+(Kingston|Crossville);Carthage+(road|Lebanon),Lebanon:Wilson:TN;Carthage:Smith:TN;Cookeville:Putnam:TN;Monterey:Putnam:TN;Crab Orchard:Cumberland:TN;Kingston:Roane:TN;Knoxville:Knox:TN
+Sparta to Crossville and Kingston road,road,Sparta+(Kingston|Crossville|Kinston),Sparta:White:TN;Crossville:Cumberland:TN;Crab Orchard:Cumberland:TN
+Woodbury and McMinnville Pike,pike,(McMinnville|Woodbury)+(pike|turnpike|road),Murfreesboro:Rutherford:TN;Readyville:Rutherford:TN;Woodbury:Cannon:TN;McMinnville:Warren:TN
+McMinnville to Sparta road,road,McMinnville+Sparta,McMinnville:Warren:TN;Sparta:White:TN
+McMinnville to Dunlap and Chattanooga road,road,McMinnville+(Dunlap|Chattanooga|Therman|mountain),McMinnville:Warren:TN;Dunlap:Sequatchie:TN;Chattanooga:Hamilton:TN
+Pikeville to Sparta road,road,Pikeville+Sparta,Pikeville:Bledsoe:TN;Spencer:Van Buren:TN;Sparta:White:TN
+Sequatchie Valley road,road,Sequatchie,Jasper:Marion:TN;Dunlap:Sequatchie:TN;Pikeville:Bledsoe:TN
+Gallatin Pike,pike,Gallatin,Nashville:Davidson:TN;Hendersonville:Sumner:TN;Gallatin:Sumner:TN
+Louisville and Nashville Turnpike,pike,(Louisville|Bowling Green|Tyree|Mitchellville)+(pike|turnpike|road),Nashville:Davidson:TN;Goodlettsville:Davidson:TN;White House:Robertson:TN;Franklin:Simpson:KY;Bowling Green:Warren:KY;Cave City:Barren:KY;Munfordville:Hart:KY;Elizabethtown:Hardin:KY;West Point:Hardin:KY;Louisville:Jefferson:KY
+Gallatin to Scottsville and Glasgow road,road,Scottsville;Glasgow,Gallatin:Sumner:TN;Scottsville:Allen:KY;Glasgow:Barren:KY;Cave City:Barren:KY
+Nashville to Clarksville road,road,Clarksville,Nashville:Davidson:TN;Ashland City:Cheatham:TN;Clarksville:Montgomery:TN;Hopkinsville:Christian:KY
+Clarksville to Dover road,road,Dover;Fort Donelson,Clarksville:Montgomery:TN;Dover:Stewart:TN
+Nashville to Springfield and Russellville road,road,Springfield+(road|pike);Russellville+(road|pike),Nashville:Davidson:TN;Springfield:Robertson:TN;Russellville:Logan:KY
+Great Stage Road (Rogersville road),road,(Rogersville|Rutledge|Kingsport|Blountville|Bean'?s Station|Blain)+(road|pike|Knoxville);stage road,Knoxville:Knox:TN;Blaine:Grainger:TN;Rutledge:Grainger:TN;Bean Station:Grainger:TN;Rogersville:Hawkins:TN;Church Hill:Hawkins:TN;Kingsport:Sullivan:TN;Blountville:Sullivan:TN;Bristol:Sullivan:TN
+Knoxville to Greeneville and Jonesborough road,road,(Morristown|Greeneville|Jonesboro|Jonesborough|Strawberry Plains|New Market)+(road|Knoxville),Knoxville:Knox:TN;Strawberry Plains:Jefferson:TN;New Market:Jefferson:TN;Morristown:Hamblen:TN;Greeneville:Greene:TN;Jonesborough:Washington:TN;Blountville:Sullivan:TN
+Bean's Station to Cumberland Gap (Kentucky road),road,(Tazewell|Cumberland Gap)+(road|Knoxville|Bean);Kentucky road,Morristown:Hamblen:TN;Bean Station:Grainger:TN;Tazewell:Claiborne:TN;Cumberland Gap:Claiborne:TN
+Wilderness Road,road,Wilderness Road;Barboursville;Barbourville;Cumberland Gap+(London|Richmond);London road,Cumberland Gap:Claiborne:TN;Pineville:Bell:KY;Barbourville:Knox:KY;London:Laurel:KY;Mount Vernon:Rockcastle:KY;Crab Orchard:Lincoln:KY;Stanford:Lincoln:KY;Danville:Boyle:KY
+London to Richmond and Lexington road,road,Richmond+(London|Lexington|KY),London:Laurel:KY;Richmond:Madison:KY;Lexington:Fayette:KY
+Danville and Lexington Pike,pike,(Lexington|Danville|Nicholasville)+(pike|turnpike),Danville:Boyle:KY;Nicholasville:Jessamine:KY;Lexington:Fayette:KY
+Bardstown to Perryville road,pike,Perryville;Bardstown;Springfield+Perryville,Louisville:Jefferson:KY;Bardstown:Nelson:KY;Springfield:Washington:KY;Perryville:Boyle:KY;Danville:Boyle:KY
+Somerset to Stanford road,road,Somerset;Burnside,Stanford:Lincoln:KY;Somerset:Pulaski:KY;Monticello:Wayne:KY
+Knoxville to Chattanooga road (Loudon and Athens),road,(Loudon|Athens|Charleston|Cleveland|Philadelphia)+road,Knoxville:Knox:TN;Lenoir City:Loudon:TN;Loudon:Loudon:TN;Sweetwater:Monroe:TN;Athens:McMinn:TN;Charleston:Bradley:TN;Cleveland:Bradley:TN;Chattanooga:Hamilton:TN
+Washington road (Chattanooga to Kingston),road,Washington road;(Washington|Dayton|Sulphur Springs)+(Chattanooga|Kingston);Smith'?s Crossroads,Chattanooga:Hamilton:TN;Soddy:Hamilton:TN;Dayton:Rhea:TN;Rockwood:Roane:TN;Kingston:Roane:TN
+Maryville and Sevierville road,road,Maryville;Sevierville,Loudon:Loudon:TN;Maryville:Blount:TN;Sevierville:Sevier:TN;Dandridge:Jefferson:TN
+LaFayette road,road,La ?Fayette,Chattanooga:Hamilton:TN;Rossville:Walker:GA;LaFayette:Walker:GA;Summerville:Chattooga:GA;Rome:Floyd:GA
+Chattanooga to Dalton and Atlanta road,road,(Ringgold|Dalton|Resaca|Kingston|Cassville|Marietta)+(road|Atlanta|Dalton),Chattanooga:Hamilton:TN;Ringgold:Catoosa:GA;Dalton:Whitfield:GA;Resaca:Gordon:GA;Calhoun:Gordon:GA;Adairsville:Bartow:GA;Cassville:Bartow:GA;Cartersville:Bartow:GA;Acworth:Cobb:GA;Marietta:Cobb:GA;Atlanta:Fulton:GA
+Cleveland to Dalton road,road,Cleveland+(Dalton|Red Clay|Varnell);Red Clay,Cleveland:Bradley:TN;Red Clay:Whitfield:GA;Varnell:Whitfield:GA;Dalton:Whitfield:GA
+Bridgeport and Stevenson to Winchester road,road,(Stevenson|Bridgeport|Cowan|Battle Creek|University),Winchester:Franklin:TN;Cowan:Franklin:TN;Stevenson:Jackson:AL;Bridgeport:Jackson:AL;Jasper:Marion:TN
+Huntsville to Stevenson road,road,Paint Rock;Bellefonte;Scottsboro;Larkinsville,Huntsville:Madison:AL;Paint Rock:Jackson:AL;Scottsboro:Jackson:AL;Stevenson:Jackson:AL
+Tuscumbia to Decatur and Huntsville road,road,(Tuscumbia|Decatur|Courtland)+(road|Huntsville|Iuka),Tuscumbia:Colbert:AL;Courtland:Lawrence:AL;Decatur:Morgan:AL;Huntsville:Madison:AL
+Corinth to Iuka and Tuscumbia road,road,Iuka;Corinth+Tuscumbia;Burnsville,Corinth:Alcorn:MS;Burnsville:Tishomingo:MS;Iuka:Tishomingo:MS;Cherokee:Colbert:AL;Tuscumbia:Colbert:AL
+Corinth to Pittsburg Landing and Savannah road,road,Pittsburg Landing;Monterey;Corinth+(road|Pittsburg);Savannah road,Corinth:Alcorn:MS;Michie:McNairy:TN;Pittsburg Landing:Hardin:TN;Savannah:Hardin:TN
+Savannah to Waynesboro and Columbia road (Buell's march),road,Waynesboro;Savannah+Columbia;Lawrenceburg;Mount Pleasant,Savannah:Hardin:TN;Waynesboro:Wayne:TN;Mount Pleasant:Maury:TN;Columbia:Maury:TN
+Florence to Lawrenceburg and Columbia road,road,(Florence|Lawrenceburg)+(road|Columbia|Mount Pleasant),Florence:Lauderdale:AL;Lawrenceburg:Lawrence:TN;Mount Pleasant:Maury:TN
+Purdy and Bolivar road,road,Purdy;Bolivar,Corinth:Alcorn:MS;Selmer:McNairy:TN;Bolivar:Hardeman:TN;Somerville:Fayette:TN;Memphis:Shelby:TN
+Memphis to Holly Springs and Oxford road,road,(Holly Springs|Oxford|Memphis)+(road|Oxford|pike),Memphis:Shelby:TN;Holly Springs:Marshall:MS;Oxford:Lafayette:MS;Water Valley:Yalobusha:MS;Coffeeville:Yalobusha:MS;Grenada:Grenada:MS
+Jackson to Lexington and Huntingdon road,road,(Jackson|Lexington|Huntingdon|Clarksburg)+(road|Tenn),Bolivar:Hardeman:TN;Jackson:Madison:TN;Lexington:Henderson:TN;Huntingdon:Carroll:TN;Paris:Henry:TN
+Dresden and Paris road,road,Dresden;Paris;Union City,Paris:Henry:TN;Dresden:Weakley:TN;Union City:Obion:TN
+Ripley and Pontotoc road,road,Ripley;Pontotoc;Guntown;Tupelo,Corinth:Alcorn:MS;Ripley:Tippah:MS;New Albany:Union:MS;Pontotoc:Pontotoc:MS
+Valley Pike (north),pike,Valley (pike|turnpike);valley turnpike;Winchester+(pike|Strasburg|Martinsburg),Martinsburg:Berkeley:WV;Bunker Hill:Berkeley:WV;Winchester:Winchester:VA;Middletown:Frederick:VA;Strasburg:Shenandoah:VA;Woodstock:Shenandoah:VA;Mount Jackson:Shenandoah:VA;New Market:Shenandoah:VA;Harrisonburg:Harrisonburg:VA;Mount Sidney:Augusta:VA;Staunton:Staunton:VA
+Valley road (south of Staunton),road,Great Wagon Road;Valley road;(Lexington|Buchanan|Fincastle|Salem|Christiansburg|Wytheville|Marion|Abingdon)+(road|pike|turnpike),Staunton:Staunton:VA;Greenville:Augusta:VA;Lexington:Lexington:VA;Buchanan:Botetourt:VA;Salem:Salem:VA;Christiansburg:Montgomery:VA;Radford:Radford:VA;Dublin:Pulaski:VA;Wytheville:Wythe:VA;Marion:Smyth:VA;Abingdon:Washington:VA;Bristol:Bristol:VA
+Luray Valley road,road,Luray;Front Royal;Page Valley,Front Royal:Warren:VA;Luray:Page:VA;Port Republic:Rockingham:VA
+Berryville and Charlestown Pike,pike,Berryville;Charlestown;Charles Town;Smithfield,Winchester:Winchester:VA;Berryville:Clarke:VA;Charles Town:Jefferson:WV;Harpers Ferry:Jefferson:WV
+Staunton and Parkersburg Turnpike,pike,Staunton+Parkersburg;Parkersburg,Staunton:Staunton:VA;McDowell:Highland:VA;Monterey:Highland:VA;Bartow:Pocahontas:WV;Huttonsville:Randolph:WV;Beverly:Randolph:WV;Buckhannon:Upshur:WV;Weston:Lewis:WV;Parkersburg:Wood:WV
+Northwestern Turnpike,pike,Northwestern;Romney,Winchester:Winchester:VA;Romney:Hampshire:WV;Grafton:Taylor:WV;Clarksburg:Harrison:WV;Parkersburg:Wood:WV
+James River and Kanawha Turnpike,pike,James River and Kanawha;Kanawha turnpike;Kanawha+road;Lewisburg+(pike|turnpike|road),Covington:Covington:VA;White Sulphur Springs:Greenbrier:WV;Lewisburg:Greenbrier:WV;Rainelle:Greenbrier:WV;Ansted:Fayette:WV;Gauley Bridge:Fayette:WV;Charleston:Kanawha:WV
+Weston and Gauley Bridge Turnpike,pike,Weston+Gauley;Summersville;Sutton,Weston:Lewis:WV;Sutton:Braxton:WV;Summersville:Nicholas:WV;Gauley Bridge:Fayette:WV
+Fayetteville to Raleigh and Princeton road,road,Raleigh;Fayetteville+(Raleigh|WV);Princeton;Flat Top,Gauley Bridge:Fayette:WV;Fayetteville:Fayette:WV;Beckley:Raleigh:WV;Princeton:Mercer:WV;Pearisburg:Giles:VA;Dublin:Pulaski:VA
+Huntersville and Warm Springs road,road,Huntersville;Warm Springs;Marlin,Huttonsville:Randolph:WV;Marlinton:Pocahontas:WV;Huntersville:Pocahontas:WV;Warm Springs:Bath:VA
+Orange Turnpike and Plank Road,pike,(Orange|Culpeper|Plank)+(pike|turnpike|road|Court),Fredericksburg:Fredericksburg:VA;Chancellorsville:Spotsylvania:VA;Orange:Orange:VA;Gordonsville:Orange:VA;Charlottesville:Charlottesville:VA
+Warrenton Turnpike,pike,Warrenton;Centreville,Alexandria:Alexandria:VA;Fairfax:Fairfax:VA;Centreville:Fairfax:VA;Warrenton:Fauquier:VA;Culpeper:Culpeper:VA
+Cox Road (Petersburg to Lynchburg),road,Cox Road;South ?Side,Petersburg:Petersburg:VA;Sutherland:Dinwiddie:VA;Blackstone:Nottoway:VA;Burkeville:Nottoway:VA;Farmville:Prince Edward:VA;Appomattox:Appomattox:VA;Lynchburg:Lynchburg:VA
+Nashville and Chattanooga Railroad,rail,Nashville and Chattanooga;Nashville & Chattanooga,Nashville:Davidson:TN;La Vergne:Rutherford:TN;Murfreesboro:Rutherford:TN;Christiana:Rutherford:TN;Bell Buckle:Bedford:TN;Wartrace:Bedford:TN;Tullahoma:Coffee:TN;Estill Springs:Franklin:TN;Decherd:Franklin:TN;Cowan:Franklin:TN;Stevenson:Jackson:AL;Bridgeport:Jackson:AL;Chattanooga:Hamilton:TN
+Nashville and Northwestern Railroad,rail,Nashville and Northwestern;Nashville & Northwestern;Northwestern Railroad,Nashville:Davidson:TN;Kingston Springs:Cheatham:TN;White Bluff:Dickson:TN;Dickson:Dickson:TN;Tennessee City:Dickson:TN;McEwen:Humphreys:TN;Waverly:Humphreys:TN;New Johnsonville:Humphreys:TN
+Nashville and Decatur Railroad,rail,Nashville and Decatur;Nashville & Decatur;Tennessee and Alabama;Central Alabama,Nashville:Davidson:TN;Franklin:Williamson:TN;Thompson's Station:Williamson:TN;Columbia:Maury:TN;Lynnville:Giles:TN;Pulaski:Giles:TN;Elkmont:Limestone:AL;Athens:Limestone:AL;Decatur:Morgan:AL
+Louisville and Nashville Railroad,rail,Louisville and Nashville Rail;Louisville & Nashville Rail,Nashville:Davidson:TN;Gallatin:Sumner:TN;Mitchellville:Sumner:TN;Franklin:Simpson:KY;Bowling Green:Warren:KY;Cave City:Barren:KY;Munfordville:Hart:KY;Elizabethtown:Hardin:KY;Lebanon Junction:Bullitt:KY;Louisville:Jefferson:KY
+Memphis and Charleston Railroad,rail,Memphis and Charleston;Memphis & Charleston,Memphis:Shelby:TN;Collierville:Shelby:TN;La Grange:Fayette:TN;Grand Junction:Hardeman:TN;Corinth:Alcorn:MS;Iuka:Tishomingo:MS;Tuscumbia:Colbert:AL;Courtland:Lawrence:AL;Decatur:Morgan:AL;Huntsville:Madison:AL;Paint Rock:Jackson:AL;Scottsboro:Jackson:AL;Stevenson:Jackson:AL
+Mobile and Ohio Railroad,rail,Mobile and Ohio;Mobile & Ohio,Columbus:Hickman:KY;Union City:Obion:TN;Trenton:Gibson:TN;Humboldt:Gibson:TN;Jackson:Madison:TN;Henderson:Chester:TN;Bethel Springs:McNairy:TN;Corinth:Alcorn:MS;Booneville:Prentiss:MS;Tupelo:Lee:MS;Okolona:Chickasaw:MS
+Mississippi Central Railroad,rail,Mississippi Central,Jackson:Madison:TN;Bolivar:Hardeman:TN;Grand Junction:Hardeman:TN;Holly Springs:Marshall:MS;Oxford:Lafayette:MS;Water Valley:Yalobusha:MS;Coffeeville:Yalobusha:MS;Grenada:Grenada:MS
+East Tennessee and Georgia Railroad,rail,East Tennessee and Georgia;East Tennessee & Georgia,Knoxville:Knox:TN;Lenoir City:Loudon:TN;Loudon:Loudon:TN;Sweetwater:Monroe:TN;Athens:McMinn:TN;Charleston:Bradley:TN;Cleveland:Bradley:TN;Dalton:Whitfield:GA
+East Tennessee and Virginia Railroad,rail,East Tennessee and Virginia;East Tennessee & Virginia,Knoxville:Knox:TN;Strawberry Plains:Jefferson:TN;New Market:Jefferson:TN;Morristown:Hamblen:TN;Russellville:Hamblen:TN;Greeneville:Greene:TN;Jonesborough:Washington:TN;Johnson City:Washington:TN;Bristol:Sullivan:TN
+Virginia and Tennessee Railroad,rail,Virginia and Tennessee;Virginia & Tennessee,Bristol:Bristol:VA;Abingdon:Washington:VA;Glade Spring:Washington:VA;Marion:Smyth:VA;Wytheville:Wythe:VA;Dublin:Pulaski:VA;Radford:Radford:VA;Christiansburg:Montgomery:VA;Salem:Salem:VA;Lynchburg:Lynchburg:VA
+Western and Atlantic Railroad,rail,Western and Atlantic;Western & Atlantic,Chattanooga:Hamilton:TN;Ringgold:Catoosa:GA;Tunnel Hill:Whitfield:GA;Dalton:Whitfield:GA;Resaca:Gordon:GA;Calhoun:Gordon:GA;Adairsville:Bartow:GA;Kingston:Bartow:GA;Cartersville:Bartow:GA;Acworth:Cobb:GA;Marietta:Cobb:GA;Atlanta:Fulton:GA
+Edgefield and Kentucky Railroad,rail,Edgefield and Kentucky;Edgefield & Kentucky,Nashville:Davidson:TN;Goodlettsville:Davidson:TN;Springfield:Robertson:TN;Adams:Robertson:TN;Guthrie:Todd:KY
+Memphis Clarksville and Louisville Railroad,rail,Clarksville and Louisville;Memphis Branch;Memphis Clarksville,Paris:Henry:TN;Clarksville:Montgomery:TN;Guthrie:Todd:KY;Russellville:Logan:KY;Bowling Green:Warren:KY
+McMinnville and Manchester Railroad,rail,McMinnville and Manchester;McMinnville & Manchester,Tullahoma:Coffee:TN;Manchester:Coffee:TN;Morrison:Warren:TN;McMinnville:Warren:TN
+Orange and Alexandria Railroad,rail,Orange and Alexandria;Orange & Alexandria,Alexandria:Alexandria:VA;Manassas:Manassas:VA;Warrenton:Fauquier:VA;Culpeper:Culpeper:VA;Orange:Orange:VA;Gordonsville:Orange:VA;Charlottesville:Charlottesville:VA;Lynchburg:Lynchburg:VA
+Virginia Central Railroad,rail,Virginia Central,Gordonsville:Orange:VA;Charlottesville:Charlottesville:VA;Waynesboro:Waynesboro:VA;Staunton:Staunton:VA;Millboro:Bath:VA;Covington:Covington:VA
