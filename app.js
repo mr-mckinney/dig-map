@@ -1411,7 +1411,7 @@ function showTab(t) {
   closeSheets(); if (t !== 'research' && routePick) endRoute();
   $('hunt').hidden = t !== 'hunt'; $('research').hidden = t !== 'research'; $('ask').hidden = t !== 'ask'; $('placeChip').hidden = t !== 'hunt';
   $('tab-hunt').classList.toggle('on', t === 'hunt'); $('tab-research').classList.toggle('on', t === 'research'); $('tab-ask').classList.toggle('on', t === 'ask');
-  if (t === 'hunt') setTimeout(() => map?.invalidateSize(), 50);
+  if (t === 'hunt') { map?.invalidateSize({ pan: false }); setTimeout(() => map?.invalidateSize(), 50); } // at once too, so a fit right after this knows the real size
   if (t === 'research') { const first = !rmap; initResearchMap(); setTimeout(() => { rmap.invalidateSize(); if (first) rmap.fitBounds(TN_BOUNDS); drawLeads(); }, 50); }
 }
 // The bars' heights, so the GPS look can run the map underneath them.
