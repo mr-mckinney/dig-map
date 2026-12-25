@@ -33,9 +33,10 @@ function familyCode() {
 let me = LS.get('me', null); // {id,name,color,swingIn,kinds}
 
 // ---------- storage layer (Firestore or local fallback) ----------
-const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, notes: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {}, events: {}, modelLog: {}, chatLeads: {}, chats: {}, owners: {}, photos: {} }, listeners: [] };
+const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, notes: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {}, events: {}, modelLog: {}, chatLeads: {}, chats: {}, owners: {}, photos: {}, sites: {}, routes: {} }, listeners: [] };
 let fb = null;
 let connecting = false;
+const PHONE_COPY = ['sites', 'routes'], phoneCopy = Object.fromEntries(PHONE_COPY.map(c => [c, LS.get('localdata', {})[c] || {}])), heard = new Set(); // heard: the shared map has answered for this collection
 async function initStore() {
   const cfg = window.DIGMAP_CONFIG?.firebase;
   const code = familyCode();
@@ -53,13 +54,17 @@ async function initStore() {
         // Photos are big: only the last 30 days sync by themselves. Older ones load when opened (DigMap.fetchDoc).
         const ref = fs.collection(db, 'families', code, col);
         fs.onSnapshot(col === 'photos' ? fs.query(ref, fs.where('at', '>', Date.now() - 30 * 864e5)) : ref, snap => {
-          snap.docChanges().forEach(ch => {
+          if (!snap.metadata.fromCache) heard.add(col); snap.docChanges().forEach(ch => {
             if (ch.type === 'removed') delete store.data[col][ch.doc.id];
             else store.data[col][ch.doc.id] = ch.doc.data();
             emit('data', { col, id: ch.doc.id, type: ch.type, doc: store.data[col][ch.doc.id], fromServer: !ch.doc.metadata.hasPendingWrites, initial: !store.ready });
           });
           changed();
-        }, err => syncError(err));
+        }, err => {
+          // Confirmed sites and routes: if the shared map won't send its copy, show what this phone kept, so a typed list never seems lost.
+          if (PHONE_COPY.includes(col)) { heard.add(col); store.data[col] = { ...phoneCopy[col], ...store.data[col] }; emit('data', { col, id: '', type: 'kept' }); changed(); }
+          syncError(err);
+        });
       }
     } catch (e) { console.warn('Shared data off', e); store.mode = 'local'; }
     connecting = false;
@@ -177,7 +182,8 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 // find-saved {id,find}; hunt-drawn {map,place,layer}; hunt-ended {place}. finds.js may set window.DigMapHooks.findIcon(f, color)
 // to return an L.Icon for a find marker, and window.DigMapHooks.beforeSaveFind(f) to add fields (e.g. photoId) before a save.
 function emit(name, detail) { try { window.dispatchEvent(new CustomEvent('digmap:' + name, { detail })); } catch (e) { console.warn(e); } }
-window.DigMap = { get store() { return store; }, get map() { return map; }, get here() { return here; }, get me() { return me; },
+window.DigMap = { get store() { return store; }, get map() { return map; }, get rmap() { return rmap; }, get leads() { return LEADS; }, openLead: (...a) => openLead(...a), showTab: t => showTab(t), closeSheet: id => closeSheet(id),
+  onSheetClose: (id, fn) => { onSheetClose[id] = fn; }, niceDate: d => niceDate(d), readFileAsGeo: f => readFileAsGeo(f), alertBox: (...a) => alertBox(...a), stars: n => STAR(n), redraw: () => drawHunt(), get here() { return here; }, get me() { return me; },
   put: (...a) => put(...a), del: (...a) => del(...a), dialog: (...a) => dialog(...a), close: () => close(), toast: m => toast(m),
   uid: () => uid(), logEvent: (...a) => logEvent(...a), profile: id => profile(id), dist: (a, b) => dist(a, b), dayOf: t => dayOf(t),
   currentPlace: () => currentPlace(), openSheet: id => openSheet(id), closeSheets: () => closeSheets(), CATS, FAMILY, esc, familyCode: () => familyCode(),
@@ -196,7 +202,7 @@ function syncError(e) {
   if (!syncErrShown) { syncErrShown = true; toast('Saved on this phone, but the shared map said: ' + code); }
 }
 // The copy in local storage (about 5 MB at most) leaves photos out, so they can't crowd out finds, notes and walks.
-function saveLocal() { const { photos, ...rest } = store.data; LS.set('localdata', rest); }
+function saveLocal() { const { photos, ...rest } = store.data; for (const c of PHONE_COPY) if (!heard.has(c)) rest[c] = { ...phoneCopy[c], ...rest[c] }; LS.set('localdata', rest); }
 function put(col, id, obj) {
   // Save on this phone right away; send to the shared map in the background.
   if (col === 'places') obj = { ...obj, edited: Date.now() };
@@ -213,7 +219,7 @@ function put(col, id, obj) {
   return Promise.resolve();
 }
 async function del(col, id) {
-  delete store.data[col][id]; waitFor(col, id, null);
+  delete store.data[col][id]; waitFor(col, id, null); if (phoneCopy[col]) { delete phoneCopy[col][id]; saveLocal(); }
   if (fb) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'families', fb.code, col, id)).catch(() => {});
   else saveLocal();
   changed();
@@ -235,19 +241,20 @@ function toast(msg) {
 }
 
 // ---------- sheets that slide up from the bottom (More, Filters, the lead list, one lead) ----------
-const sheetsOpen = () => ['moreSheet', 'filterSheet', 'listSheet', 'leadPanel'].map($).filter(x => !x.hidden);
+const PANELS = ['routePanel', 'leadPanel']; // half-height, with the map still usable above them
+const sheetsOpen = () => ['moreSheet', 'filterSheet', 'listSheet', ...PANELS].map($).filter(x => !x.hidden);
 const onSheetClose = {}; // sheet id -> what to do after it closes
 function openSheet(id) {
-  const el = $(id); if (id !== 'leadPanel') closeSheets();
+  const el = $(id); if (!PANELS.includes(id)) closeSheets();
   el.hidden = false; el.style.height = ''; el.querySelector('.sbody').scrollTop = 0;
-  $('scrim').hidden = !sheetsOpen().some(x => x.id !== 'leadPanel');
+  $('scrim').hidden = !sheetsOpen().some(x => !PANELS.includes(x.id));
   el.focus({ preventScroll: true }); syncBack();
 }
 function closeSheet(id) {
   const el = $(id); if (el.hidden) return;
   if (el.contains(document.activeElement)) document.activeElement.blur();
   el.hidden = true;
-  $('scrim').hidden = !sheetsOpen().some(x => x.id !== 'leadPanel');
+  $('scrim').hidden = !sheetsOpen().some(x => !PANELS.includes(x.id));
   onSheetClose[id]?.(); syncBack();
 }
 function closeSheets() { sheetsOpen().reverse().forEach(x => closeSheet(x.id)); }
@@ -261,18 +268,18 @@ function dragSheet(el) {
   });
   head.addEventListener('pointermove', e => {
     if (!on) return; const dy = e.clientY - y0;
-    if (el.id === 'leadPanel') el.style.height = Math.max(120, Math.min(window.innerHeight * .94, h0 - dy)) + 'px';
+    if (PANELS.includes(el.id)) el.style.height = Math.max(120, Math.min(window.innerHeight * .94, h0 - dy)) + 'px';
     else el.style.transform = `translateY(${Math.max(0, dy)}px)`;
   });
   const end = e => {
     if (!on) return; on = false; el.classList.remove('drag'); el.style.transform = '';
     const dy = e.type === 'pointercancel' ? 0 : e.clientY - y0, fast = Math.abs(dy) > 40 && Date.now() - t0 < 300;
-    if (el.id === 'leadPanel') {
+    if (PANELS.includes(el.id)) {
       el.style.height = ''; const half = el.classList.contains('half');
-      const full = () => { el.classList.remove('half'); if ($('lpDetails')?.hidden) $('lpMore').click(); }; // pulled up: show the rest too
+      const full = () => { el.classList.remove('half'); if (el.id === 'leadPanel' && $('lpDetails')?.hidden) $('lpMore').click(); }; // pulled up: show the rest too
       if (Math.abs(dy) < 6) { if (e.type !== 'pointercancel') { if (half) full(); else el.classList.add('half'); } } // a plain tap on the top switches the size
       else if (dy < -40) full();
-      else if (dy > 40) { if (half || dy > window.innerHeight * .5) closeSheet('leadPanel'); else el.classList.add('half'); }
+      else if (dy > 40) { if (half || dy > window.innerHeight * .5) closeSheet(el.id); else el.classList.add('half'); }
     } else if (dy > 110 || (fast && dy > 0)) closeSheet(el.id);
   };
   head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
@@ -395,6 +402,8 @@ function firstRun(force) {
       &bull; <b>Start a hunt</b> and <b>End the hunt:</b> short checklists so recording is on and the path gets saved.<br>
       &bull; <b>Upload Organic Maps:</b> adds your walked path after the hunt. <b>Organic Maps help</b> has the steps.<br>
       &bull; <b>Past hunts near me</b> and <b>Add past finds</b>.<br>
+      &bull; <b>Add confirmed sites:</b> paste a whole list of GPS spots with notes. They show as green check marks.<br>
+      &bull; <b>Guess a route:</b> pick two confirmed sites, and it draws the ways troops may have gone between them.<br>
       &bull; <b>Save this area for no signal:</b> do this at home before you go somewhere without signal.</p>`; },
     () => { showTab('research'); return `<h2>The Research tab</h2>
       <p>These are places where soldiers camped, marched, fought or ran off in a hurry.</p>
@@ -668,12 +677,12 @@ function noteIcon(color) {
 // ---------- past finds (the family's earlier years of digging) ----------
 // Saved to the family's private database (collection 'finds', with past: true and no place), never to the public repo.
 // Each past find is marked held back or not at entry (about one in three held back), so the blind test can keep the
-// held-back third out of the model and check its guesses against them.
+// held-back third out of the model and check its guesses against them. A find close to a confirmed site gets that site's mark (sites.js).
 const THIS_YEAR = new Date().getFullYear();
 function pastFind(lat, lon, o) {
   return { past: true, place: '', lat: +lat.toFixed(6), lon: +lon.toFixed(6), acc: null, year: o.year || null, cat: o.cat || 'Other',
     metal: CAT_METAL[o.cat] || '', note: o.note || '', where: o.where || '', foundBy: o.foundBy || '', at: Date.now(),
-    by: me?.id || '', byName: me?.name || '', holdout: Math.random() < 1 / 3, source: o.source };
+    by: me?.id || '', byName: me?.name || '', holdout: window.DigMapHooks.heldNear?.(lat, lon) ?? Math.random() < 1 / 3, source: o.source };
 }
 function yearOptions(sel) {
   let h = `<option value="">Not sure</option>`;
@@ -1300,6 +1309,7 @@ function initResearchMap() {
   rlayers.heat = new HeatLayer([]);
   rlayers.pins = L.layerGroup().addTo(rmap);
   rlayers.geo = L.layerGroup().addTo(rmap);
+  emit('research-map', { map: rmap });
   rmap.on('zoomend', drawResearchMap);
   rmap.on('click', e => {
     if (routePick) { routeTap([e.latlng.lat, e.latlng.lng]); return; }
@@ -1445,11 +1455,13 @@ const barSizes = new ResizeObserver(() => { const r = document.documentElement.s
   $('who').textContent = me ? me.name : '';
   $('help').onclick = () => dialog(`<h2>Help</h2>
     <div class="row"><button id="hTour" class="brass">Show me around again</button></div>
+    <div class="row"><button id="hSites">Confirmed sites and route guesses</button></div>
     <h3>How Dig Map looks</h3><div data-looks></div>
     <div class="row"><button id="hReset">Start over as a new person</button></div>
     <p class="muted">Starting over only resets this phone (your name, color, swing and the tour). Everyone's hunts and finds stay on the shared map.</p>
     <div class="row"><button id="hClose">Close</button></div>`, b => {
       drawLooks(b);
+      $('hSites').onclick = () => window.DigSites?.help();
       $('hTour').onclick = () => { logEvent('tour_again'); firstRun(true); };
       $('hReset').onclick = () => { logEvent('start_over'); ['me', 'tourDone', 'place', 'hiddenHunts', 'localdata'].forEach(k => { try { localStorage.removeItem('digmap.' + k); } catch {} }); location.reload(); };
       $('hClose').onclick = close;

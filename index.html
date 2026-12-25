@@ -9,8 +9,9 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" crossorigin="anonymous" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=30">
-<link rel="stylesheet" href="finds.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="finds.css?v=31">
+<link rel="stylesheet" href="sites.css?v=31">
 </head>
 <body class="look-journal">
 <script>try{var k=JSON.parse(localStorage.getItem('digmap.look'));if(/^(daylight|journal|gps)$/.test(k))document.body.className='look-'+k}catch(e){}</script>
@@ -39,6 +40,7 @@
   <!-- Today's tally (finds.js fills this; the map makes room when it has content) -->
   <div id="tallyStrip"></div>
   <div id="map"></div>
+  <div id="routeChip" class="rchip" hidden></div>
   <div class="fabs">
     <button id="dropNote" class="fab"><svg><use href="#i-note"/></svg>Note</button>
     <button id="dug" class="fab main"><svg><use href="#i-dug"/></svg>Dug it</button>
@@ -96,6 +98,8 @@
       <button id="upload">Upload Organic Maps</button>
       <button id="pastNear">Past hunts near me</button>
       <button id="pastFinds">Add past finds</button>
+      <button id="addSites">Add confirmed sites</button>
+      <button id="guessRoute">Guess a route</button>
       <button id="omHelp">Organic Maps help (free app)</button>
     </div>
     <!-- "Today's finds" button (finds.js fills this; tapping a button in it closes this sheet) -->
@@ -104,6 +108,7 @@
     <label class="switch"><input type="checkbox" id="showGaps" checked> Where nobody has been</label>
     <label class="switch"><input type="checkbox" id="showLeads" checked> Leads</label>
     <label class="switch"><input type="checkbox" id="showPast" checked> Past finds</label>
+    <label class="switch"><input type="checkbox" id="showSites" checked> Confirmed sites</label>
     <div id="legend" class="legend"></div>
     <h3>Going where there's no signal?</h3>
     <button id="saveArea" class="wide">Save this area for no signal</button>
@@ -178,6 +183,12 @@
   </div>
 </div>
 
+<!-- Route guesses between two confirmed sites (sites.js) -->
+<div id="routePanel" class="sheet half" role="dialog" aria-label="Route guess" tabindex="-1" hidden>
+  <div class="shead"><h2>Route guess</h2><button class="sclose" data-close>Close</button></div>
+  <div class="sbody" id="routeBody"></div>
+</div>
+
 <!-- One lead, from a pin or a list card -->
 <div id="leadPanel" class="sheet half" role="dialog" aria-label="Lead" tabindex="-1" hidden>
   <div class="shead"><h2 id="leadName"></h2><button class="sclose" data-close>Close</button></div>
@@ -186,11 +197,14 @@
 
 <div id="dlg" class="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><div id="dlgBody"></div></div></div>
 
-<script src="config.js?v=30"></script>
+<script src="config.js?v=31"></script>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
-<script type="module" src="app.js?v=30"></script>
-<script type="module" src="finds.js?v=30"></script>
+<script type="module" src="app.js?v=31"></script>
+<script type="module" src="finds.js?v=31"></script>
+<script type="module" src="coords.js?v=31"></script>
+<script type="module" src="routes.js?v=31"></script>
+<script type="module" src="sites.js?v=31"></script>
 </body>
 </html>

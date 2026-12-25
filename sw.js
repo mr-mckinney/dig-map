@@ -1,12 +1,12 @@
 // Offline: keeps the app files, plus map pictures that were looked at or saved.
 // On every release set V to the same number as the ?v= in index.html.
-const V = 30;
+const V = 31;
 const APP = 'digmap-app-v' + V;
 const SAVED = 'digmap-tiles-v1';   // "Save this area for no signal" writes here. Never cleared.
 const SEEN = 'digmap-seen-v1';     // map pictures looked at while there was signal (the newest few thousand)
 const SEEN_MAX = 4000;
-const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './leads.json',
-  ...['style.css', 'finds.css', 'config.js', 'app.js', 'finds.js'].map(f => `./${f}?v=${V}`)];
+const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './leads.json', './route-data.json',
+  ...['style.css', 'finds.css', 'sites.css', 'config.js', 'app.js', 'finds.js', 'coords.js', 'routes.js', 'sites.js'].map(f => `./${f}?v=${V}`)];
 const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
@@ -62,7 +62,8 @@ async function lib(e) { return (await caches.match(e.request, { ignoreVary: true
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
-  if (/nationalmap\.gov$|arcgisonline\.com$/.test(u.hostname)) e.respondWith(tile(e));
+  if (/nationalmap\.gov$|arcgisonline\.com$/.test(u.hostname) || u.href.startsWith('https://s3.amazonaws.com/elevation-tiles-prod/')) // the last is the shape of the ground, for route guesses
+    e.respondWith(tile(e));
   else if (u.origin === location.origin) e.respondWith(appFile(e, true));
   else if (/^(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|www\.gstatic\.com|fonts\.gstatic\.com)$/.test(u.hostname)) e.respondWith(lib(e));
   else if (u.hostname === 'fonts.googleapis.com') e.respondWith(appFile(e, false));

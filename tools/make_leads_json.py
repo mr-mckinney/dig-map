@@ -40,6 +40,8 @@ for r in csv.DictReader(open(os.path.join(base, 'data', 'camp_mentions.csv'))):
                 'notes': f('notes')[:300] if f('source_type') != 'official_records' else or_note(f('notes'))[:400],
                 'lat': float(lat) if lat else None, 'lon': float(lon) if lon else None,
                 'checked': ('checked:' in f('notes').lower()) or (not (f('id').startswith('OR-') or 'auto-extracted' in f('notes').lower()) and 'snippet only' not in f('notes').lower())})
+    # who, until when and by which road, for the route guesses (routes.js); left out when blank
+    out[-1].update({k: v for k, v in (('unit', f('unit')[:120]), ('end', f('date_end') if f('date_end') != f('date_start') else ''), ('road', f('period_road_or_route')[:120])) if v})
     g = geo.get(f('id')); p = prev.get(f('id'))
     if out[-1]['lat'] is None and g:
         out[-1].update({'lat': float(g['lat']), 'lon': float(g['lon']), 'geo': g['how'], 'geoAt': g['matched'], 'geoNote': g['note']})

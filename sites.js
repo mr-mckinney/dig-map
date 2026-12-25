@@ -147,6 +147,8 @@ function startPick(from) {
   endPick(); D.closeSheets(); $('showSites').checked = true; draw(); pick = { from };
   banner = document.createElement('div'); banner.className = 'pinbanner'; banner.innerHTML = '<span></span><button class="small">Cancel</button>';
   $('map').appendChild(banner); L.DomEvent.disableClickPropagation(banner); banner.querySelector('button').onclick = endPick; say();
+  const c = from ? site(from) : null, near = sites().filter(x => !c || D.dist([c.lat, c.lon], [x.lat, x.lon]) < 150 * MILE); // the ones it could be, all in view
+  if (near.length) D.map.fitBounds(near.map(x => [x.lat, x.lon]), { paddingTopLeft: [40, 110], paddingBottomRight: [40, 120], maxZoom: 14, animate: false });
   function say() { banner.querySelector('span').textContent = pick.from ? 'Now tap the other green check mark' : 'Tap the first green check mark'; } pick.say = say;
 }
 function endPick() { pick = null; banner?.remove(); banner = null; }

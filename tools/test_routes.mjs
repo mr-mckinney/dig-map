@@ -15,6 +15,7 @@ const TESTS = [
   ['Columbia to Savannah, Mar 31 to Apr 6, 1862: Buell by Waynesboro', S(35.615, -87.035, '1862-03-31'), S(35.225, -88.249, '1862-04-06'), [[35.5342, -87.207], [35.3195, -87.762]]],
   ['Winchester to New Market up the Valley Pike', S(39.186, -78.163, '1864-05-09'), S(38.648, -78.671, '1864-05-14'), [[38.989, -78.36], [38.882, -78.506]]],
   ['Knoxville to Cumberland Gap', S(35.96, -83.92, '1863-09-05'), S(36.6, -83.665, '1863-09-09'), []]
+  ,['Dates 17 months apart: Manchester to Columbia', S(35.482, -86.089, '1863-06-27', "Wilder's brigade"), S(35.615, -87.035, '1864-11-29'), []]
   ,['Nashville to Clarksville, two sites with no unit and only a month', S(36.1622, -86.7744, '1863-12'), S(36.5298, -87.3595, '1864-01'), []],
   ['A long one: Chattanooga to Knoxville, Nov 28 to Dec 6, 1863 (Sherman)', S(35.0456, -85.3097, '1863-11-28'), S(35.9606, -83.9207, '1863-12-06'), [[35.443, -84.593]]]
 ];

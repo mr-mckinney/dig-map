@@ -10,7 +10,7 @@
 // Practice copy of Dig Map for testing screens. It loads the app's own files with made-up finds and a made-up GPS spot.
 // Nothing here is saved or shared: it never loads config.js (so it can't reach the family's database), and it swaps the
 // phone's storage for a throwaway one (so it can't touch what the app keeps on this phone).
-// Add ?phone to see it at 400 pixels wide on a wider screen. Add ?duane to have pretend finds come in from a second phone. Add ?empty to start with no finds.
+// Add ?phone to see it at 400 pixels wide on a wider screen. Add ?duane to have pretend finds come in from a second phone. Add ?empty to start with no finds or confirmed sites.
 (async () => {
   const ask = new URLSearchParams(location.search);
   if (ask.has('phone')) { ask.delete('phone'); document.body.style.margin = 0; document.body.innerHTML = '<iframe title="Practice phone" style="width:400px;height:100vh;border:0;display:block"></iframe>'; document.body.firstChild.src = 'preview.html?' + ask; return; }
@@ -33,6 +33,11 @@
     d: find('Coin', 'deborah', 35, 3e-4, far), e: find('Plate/buckle', 'michael', 30, -4e-4, -far), f: find('Relic', 'julie', 25, 6e-4, -far), g: find('Bottle/glass', 'deborah', 20, 0, 1.2e-3), h: find('Big iron', 'kyle', 15, far, 6e-4), i: find('Trash', 'julie', 12, far, -5e-4), j: find('Other', 'michael', 10, -far, 8e-4) };
   data.photos = { x: { find: 'a', data: pic('#5d4a36', '#c9a24a'), at: now, by: 'kyle' }, y: { find: 'c', data: pic('#3f5a3a', '#a9a9a9'), at: now, by: 'duane' } };
   if (ask.has('empty')) data.photos = {};
+  // Made-up confirmed sites, on marches whose real road is known, for trying "Guess a route". ?empty leaves them out.
+  const at = (lat, lon, note, start, end, unit) => ({ lat, lon, note, start, end, unit, at: now, by: 'duane', byName: 'Duane', edited: now, holdout: false, source: 'practice' });
+  data.sites = ask.has('empty') ? {} : { s1: at(35.846, -86.392, 'Practice camp by the river. Made up', '1863-06-24', '', "Wilder's brigade"), s2: at(35.482, -86.089, 'Practice camp near the forks. Made up', '1863-06-27', '', "Wilder's brigade"),
+    s3: at(35.615, -87.035, 'Practice camp on the hill. Made up', '1864-11-29', '', ''), s4: at(35.925, -86.869, 'Practice field. Made up', '', '', '') };
+  data.routes = {};
   for (const [k, v] of Object.entries({ me: { id: 'julie', name: 'Julie', color: '#f06292', swingIn: 36 }, tourDone: true, place: 'p', localdata: data, look: ask.get('look') || '' })) store.setItem('digmap.' + k, JSON.stringify(v));
   if (ask.has('duane')) { let n = 0; setInterval(() => { const id = 'n' + ++n, doc = find(['Bullet', 'Button', 'Other'][n % 3], 'duane', 0, -5e-4, n * 1e-4); window.DigMap.store.data.finds[id] = doc; window.dispatchEvent(new CustomEvent('digmap:data', { detail: { col: 'finds', id, type: 'added', doc, fromServer: true, initial: false } })); }, 15000); }
   const html = (await (await fetch('../index.html', { cache: 'no-store' })).text()).replace(/<script src="config\.js[^>]*><\/script>/, '').replace('<head>', '<head><base href="../">');
