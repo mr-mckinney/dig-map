@@ -36,7 +36,7 @@ let me = LS.get('me', null); // {id,name,color,swingIn,kinds}
 const store = { ready: false, mode: 'local', data: { people: {}, places: {}, finds: {}, notes: {}, tracks: {}, leadStatus: {}, feedback: {}, hunts: {}, events: {}, modelLog: {}, chatLeads: {}, chats: {}, owners: {}, photos: {}, sites: {}, routes: {} }, listeners: [] };
 let fb = null;
 let connecting = false;
-const PHONE_COPY = ['sites', 'routes'], phoneCopy = Object.fromEntries(PHONE_COPY.map(c => [c, LS.get('localdata', {})[c]]));
+const PHONE_COPY = ['sites', 'routes'], phoneCopy = Object.fromEntries(PHONE_COPY.map(c => [c, LS.get('localdata', {})[c] || {}])), heard = new Set(); // heard: the shared map has answered for this collection
 async function initStore() {
   const cfg = window.DIGMAP_CONFIG?.firebase;
   const code = familyCode();
@@ -54,7 +54,7 @@ async function initStore() {
         // Photos are big: only the last 30 days sync by themselves. Older ones load when opened (DigMap.fetchDoc).
         const ref = fs.collection(db, 'families', code, col);
         fs.onSnapshot(col === 'photos' ? fs.query(ref, fs.where('at', '>', Date.now() - 30 * 864e5)) : ref, snap => {
-          snap.docChanges().forEach(ch => {
+          if (!snap.metadata.fromCache) heard.add(col); snap.docChanges().forEach(ch => {
             if (ch.type === 'removed') delete store.data[col][ch.doc.id];
             else store.data[col][ch.doc.id] = ch.doc.data();
             emit('data', { col, id: ch.doc.id, type: ch.type, doc: store.data[col][ch.doc.id], fromServer: !ch.doc.metadata.hasPendingWrites, initial: !store.ready });
@@ -62,7 +62,7 @@ async function initStore() {
           changed();
         }, err => {
           // Confirmed sites and routes: if the shared map won't send its copy, show what this phone kept, so a typed list never seems lost.
-          if (PHONE_COPY.includes(col)) { store.data[col] = { ...(phoneCopy[col] || {}), ...store.data[col] }; emit('data', { col, id: '', type: 'kept' }); changed(); }
+          if (PHONE_COPY.includes(col)) { heard.add(col); store.data[col] = { ...phoneCopy[col], ...store.data[col] }; emit('data', { col, id: '', type: 'kept' }); changed(); }
           syncError(err);
         });
       }
@@ -202,7 +202,7 @@ function syncError(e) {
   if (!syncErrShown) { syncErrShown = true; toast('Saved on this phone, but the shared map said: ' + code); }
 }
 // The copy in local storage (about 5 MB at most) leaves photos out, so they can't crowd out finds, notes and walks.
-function saveLocal() { const { photos, ...rest } = store.data; LS.set('localdata', rest); }
+function saveLocal() { const { photos, ...rest } = store.data; for (const c of PHONE_COPY) if (!heard.has(c)) rest[c] = { ...phoneCopy[c], ...rest[c] }; LS.set('localdata', rest); }
 function put(col, id, obj) {
   // Save on this phone right away; send to the shared map in the background.
   if (col === 'places') obj = { ...obj, edited: Date.now() };
@@ -219,7 +219,7 @@ function put(col, id, obj) {
   return Promise.resolve();
 }
 async function del(col, id) {
-  delete store.data[col][id]; waitFor(col, id, null);
+  delete store.data[col][id]; waitFor(col, id, null); if (phoneCopy[col]) { delete phoneCopy[col][id]; saveLocal(); }
   if (fb) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'families', fb.code, col, id)).catch(() => {});
   else saveLocal();
   changed();

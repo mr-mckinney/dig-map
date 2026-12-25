@@ -13,8 +13,10 @@ const COLORS = ['#ff5722', '#29b6f6', '#d500f9'], MILE = 1609.344;
 const sites = () => Object.entries(D.store.data.sites || {}).map(([id, s]) => ({ id, ...s })).sort((a, b) => (a.start || '9').localeCompare(b.start || '9') || (a.at || 0) - (b.at || 0));
 const site = id => D.store.data.sites[id] ? { id, ...D.store.data.sites[id] } : null;
 const cut = (t, n) => t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t;
-const title = s => cut((s.note || '').split(/[.;\n]/)[0].trim(), 48) || s.unit || `${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}`;
-const when = s => !s.start ? '' : s.end ? `${D.niceDate(s.start)} to ${D.niceDate(s.end)}` : D.niceDate(s.start);
+const title = s => cut((s.note || '').split(/[.;](?=\s|$)|\n/)[0].trim(), 48) || s.unit || `${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}`;
+const when = s => { // Nov 4 to 6, 1863
+  if (!s.start) return ''; const a = D.niceDate(s.start), b = s.end ? D.niceDate(s.end) : ''; if (!b) return a;
+  const x = /^(\w+) (\d+), (\d+)$/.exec(a), y = /^(\w+) (\d+), (\d+)$/.exec(b); return x && y && x[3] === y[3] ? `${x[1]} ${x[2]} to ${x[1] === y[1] ? '' : y[1] + ' '}${y[2]}, ${y[3]}` : `${a} to ${b}`; };
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 // ---------- the blind test ----------
@@ -31,8 +33,9 @@ window.DigMapHooks.heldNear = (lat, lon) => { // for new past finds: follow a co
 function addSites(text) {
   D.dialog(`<h2>Add confirmed sites</h2>
     <p>Put each site on its own line: the GPS spot, then your notes. Paste as many as you like.</p>
-    <pre class="ex">36.5219, -87.3594 camp on Miller's hill, 31st Ohio, Nov 4-6, 1863
-36.4880, -87.2101 two bullets and a button by the spring</pre>
+    <p class="exh muted">For example:</p>
+    <pre class="ex">36.5219, -87.3594 camp on Miller's hill, 31st Ohio, Nov 4-6, 1863</pre>
+    <pre class="ex">36.4880, -87.2101 two bullets and a button by the spring</pre>
     <label class="field"><textarea id="csT" rows="7" placeholder="Paste or type your list here" aria-label="Your list of sites"></textarea></label>
     <p class="muted">A date and a unit help it guess routes later, but you can leave them out.</p>
     <details><summary>Where do I get the GPS numbers?</summary>
@@ -125,8 +128,14 @@ function draw() {
     if (!m) continue; if (!get()) { m.createPane('sites').style.zIndex = 640; set(L.layerGroup().addTo(m)); m.on('popupopen', bindPopup); }
     if (m._popup?.isOpen() && m._popup.getElement()?.querySelector('[data-sroute]')) continue; // don't shut one someone is reading
     get().clearLayers(); if (!show) continue;
-    for (const s of sites()) L.marker([s.lat, s.lon], { pane: 'sites', icon: pinIcon(ends.includes(s.id)), title: title(s) }).on('click', e => { if (pick) { e.target.closePopup(); tapped(s.id); } }).bindPopup(() => popup(s)).addTo(get());
+    for (const s of sites()) L.marker([s.lat, s.lon], { pane: 'sites', icon: pinIcon(ends.includes(s.id)), title: title(s) }).on('click', () => pinTap(m, s)).addTo(get());
   }
+}
+// Pins that sit on top of each other: ask which one.
+function pinTap(m, s) {
+  const p = m.latLngToContainerPoint([s.lat, s.lon]), pile = sites().filter(o => m.latLngToContainerPoint([o.lat, o.lon]).distanceTo(p) < 22 && !(pick && o.id === pick.from)), go = o => { if (pick) tapped(o.id); else L.popup({ offset: [0, -12] }).setLatLng([o.lat, o.lon]).setContent(popup(o)).openOn(m); };
+  if (pile.length < 2) { go(pile[0] || s); return; }
+  D.dialog(`<h2>Which one?</h2><p>${pile.length} confirmed sites are close together here.</p>${pile.map(o => `<button class="leadcard" data-pk="${esc(o.id)}"><b>${esc(title(o))}</b><span class="muted">${esc([when(o), o.unit].filter(Boolean).join('. ') || 'No date')}</span></button>`).join('')}<div class="row"><button id="pkC">Cancel</button></div>`, b => { $('pkC').onclick = D.close; b.querySelectorAll('[data-pk]').forEach(x => x.onclick = () => { D.close(); go(site(x.dataset.pk)); }); });
 }
 function bindPopup(e) {
   const el = e.popup.getElement(), q = k => el?.querySelector(`[data-${k}]`), m = e.target; if (!q('sroute')) return; const id = q('sroute').dataset.sroute;

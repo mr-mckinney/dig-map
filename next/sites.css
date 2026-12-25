@@ -6,6 +6,7 @@
 .sitecard.bad{border:2px solid var(--warn)}
 .sitecard .top{display:flex;gap:12px;align-items:flex-start}.sitecard .top>div{flex:1;overflow-wrap:anywhere}
 .sitecard .edit{margin-top:6px}
+.exh{margin-bottom:4px}pre.ex{margin:6px 0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 #routePanel{z-index:1505;height:92vh;height:92dvh;max-height:none;transition:height .18s ease-out}
 #routePanel.half{height:52vh;height:52dvh;min-height:min(360px,92vh)}

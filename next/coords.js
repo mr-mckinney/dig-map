@@ -136,7 +136,7 @@ function finish(r) {
   if (r.lat == null) return r;
   if (!(r.lat >= 24 && r.lat <= 50 && r.lon >= -125 && r.lon <= -66)) { r.bad = "That spot isn't in the United States. Check the numbers."; r.lat = r.lon = null; return r; }
   if (!(r.lat >= 29.5 && r.lat <= 41 && r.lon >= -92.5 && r.lon <= -75)) r.warn.push('This is a long way from your usual area. Check the numbers.');
-  if (r.digits < 3) r.warn.push('Only two numbers after the point, so it could be off by half a mile.');
+  if (r.digits < 3) r.warn.push('Only two digits after the decimal point, so it could be off by half a mile.');
   if (r.swapped) r.warn.push('The two numbers were in the other order, so I switched them.');
   return r;
 }
