@@ -247,7 +247,11 @@ function why(r) {
   if (r.same.length) o.push(`<b>The same troops are on record along it:</b> ${r.same.slice(0, 5).map(x => `${leadBtn(x.l)} (${esc(D.niceDate(x.l.date))})`).join(', ')}.`);
   for (const q of r.roads.slice(0, 3)) { const ls = q.e.map(byId).filter(l => l?.url).slice(0, 2); o.push(`Follows the <b>${esc(q.n)}</b> for about ${plural(Math.max(1, Math.round(q.miles)), 'mile')}. ${q.c} of our leads name it${ls.length ? `, like ${ls.map(l => leadBtn(l)).join(' and ')}` : ''}.`); }
   if (!r.roads.length) o.push('It keeps to the easiest ground. None of the main roads I know of go this way, so they would have used smaller roads.');
-  for (const x of r.crossings.filter(x => x.at || x.road || x.s >= 3).sort((a, b) => b.s - a.s).slice(0, 5).sort((a, b) => a.m - b.m)) o.push(x.lead ? `Crosses ${riverName(x.river)} at <b>${esc(x.at)}</b>, named in ${leadBtn(x.lead, 'this lead')}.` : x.at ? `Crosses ${riverName(x.river)} near <b>${esc(x.at)}</b>, an old crossing on the federal place-name list.` : x.road ? `Crosses ${riverName(x.river)} where the ${esc(x.road.replace(/\s*\(.*\)$/, ''))} did.` : `Crosses ${riverName(x.river)} where I know of no ford or ferry. That counts against it.`);
+  const by = new Map(); for (const x of r.crossings) if (x.at || x.road || x.s >= 3) { const k = x.river; if (!by.has(k)) by.set(k, []); by.get(k).push(x); } // a winding river is one line, not five
+  for (const [river, xs] of [...by].sort((a, b) => b[1][0].s - a[1][0].s).slice(0, 4).sort((a, b) => a[1][0].m - b[1][0].m)) if (xs.length > 1 && river !== 'a river') {
+    const at = [...new Set(xs.map(x => x.at).filter(Boolean))].slice(0, 3);
+    o.push(`Crosses ${riverName(river)} ${xs.length === 2 ? 'twice' : xs.length + ' times'}, because it winds.${at.length ? ` Old crossings along the way: ${esc(names(at))}.` : ''}${xs.some(x => !x.at && !x.road) ? ' At least one of these has no ford or ferry I know of, which counts against it.' : ''}`);
+  } else for (const x of xs.slice(0, 1)) o.push(x.lead ? `Crosses ${riverName(x.river)} at <b>${esc(x.at)}</b>, named in ${leadBtn(x.lead, 'this lead')}.` : x.at ? `Crosses ${riverName(x.river)} near <b>${esc(x.at)}</b>, an old crossing on the federal place-name list.` : x.road ? `Crosses ${riverName(x.river)} where the ${esc(x.road.replace(/\s*\(.*\)$/, ''))} did.` : `Crosses ${riverName(x.river)} where I know of no ford or ferry. That counts against it.`);
   if (r.gaps.length) o.push(`Goes through or close by ${esc(names(r.gaps.map(x => x.n)))}.`);
   const least = many && r.upFt === Math.min(...res.routes.map(x => x.upFt)), most = many && r.upFt === Math.max(...res.routes.map(x => x.upFt));
   if (r.upFt > 0) o.push(`Climbs about ${r.upFt.toLocaleString('en-US')} feet in all${least ? ', the least of these' : most ? ', the most of these' : ''}.`);
@@ -262,7 +266,7 @@ function cannot() {
   o.push("<b>Old roads:</b> I couldn't find a free map of 1860s roads that a computer can follow. I drew the main ones straight from town to town, so they can be a mile or two off. Farm lanes and small roads aren't there at all.");
   o.push("<b>The ground is today's.</b> Lakes, dams and road cuts made since the war are still in it.");
   o.push(`<b>How close:</b> I checked the ground in squares of about ${len(res.cell)}, so the line is a path to search along, not an exact track.`);
-  if (!t.known) o.push('<b>Dates:</b> without a date on both sites, I can\'t check how fast they went or which other troops were around.'); else if (!t.exact) o.push('<b>Dates:</b> a day, month and year on both sites would let me check their speed.');
+  if (t.wide) o.push('<b>Other troops:</b> with dates this far apart, I left out who else was around.'); else if (!t.known) o.push('<b>Dates:</b> without a date on both sites, I can\'t check how fast they went or which other troops were around.'); else if (!t.exact) o.push('<b>Dates:</b> a day, month and year on both sites would let me check their speed.');
   if (!res.unit) o.push("<b>Unit:</b> with a unit on either site, I'd look for the same troops in between.");
   o.push(`<b>Check it against an old map:</b> ${link(`https://ngmdb.usgs.gov/topoview/viewer/#10/${mid[0].toFixed(3)}/${mid[1].toFixed(3)}`, 'free old survey maps')}. Most start in the 1880s or later, but many wartime roads are still on them.`);
   return o;

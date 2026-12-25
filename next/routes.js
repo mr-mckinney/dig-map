@@ -99,10 +99,11 @@ function timing(from, to) {
   const { span } = globalThis.DigCoords, a0 = span(from.start), a1 = span(from.end) || a0, b0 = span(to.start), b1 = span(to.end) || b0;
   if (!a0 || !b0) return { known: false };
   const exact = a1[0] === a1[1] && b0[0] === b0[1], days = exact ? b0[0] - a1[1] : null;
-  return { known: true, exact, days, order: b1[1] < a0[0] ? 'wrong' : exact && days < 0 ? 'overlap' : 'ok', lo: a0[0], leave: a1[1], arrive: b0[0], hi: b1[1], winter: [a1[1], b0[0]].some(d => [10, 11, 0, 1, 2].includes(new Date(d * 864e5).getUTCMonth())) };
+  return { known: true, exact, days, gap: b0[1] - a1[0], wide: b0[0] - a1[1] > 60,  order: b1[1] < a0[0] ? 'wrong' : exact && days < 0 ? 'overlap' : 'ok', lo: a0[0], leave: a1[1], arrive: b0[0], hi: b1[1], winter: [a1[1], b0[0]].some(d => [10, 11, 0, 1, 2].includes(new Date(d * 864e5).getUTCMonth())) };
 }
 function pace(miles, t, mode) {
   const horse = mode === 'horse';
+  if (t.wide) return { perDay: null, fit: 0, say: `These dates are about ${Math.round(t.gap / 30.4)} months apart, so they likely went other places in between. Take this as the natural way from one to the other, not as one march.` };
   if (!t.exact || t.days < 0) return { perDay: null, fit: 0, say: t.known ? "The dates aren't exact, so I can't check the speed." : "One of the sites has no date, so I can't check the speed." };
   const d = Math.max(1, t.days), v = miles / d, r = v < 10 ? v.toFixed(1) : Math.round(v), o = { perDay: v, days: t.days };
   const head = `About ${Math.round(miles)} miles in ${t.days === 0 ? 'the same day' : d === 1 ? 'a day' : d + ' days, or ' + r + ' miles a day'}. `;
@@ -120,7 +121,7 @@ async function guess(o) {
   const unitHit = l => l.unit ? Math.max(from.unit ? sameUnit(from.unit, l.unit) : 0, to.unit ? sameUnit(to.unit, l.unit) : 0) : 0;
   const usable = l => l.lat && l.checked !== false && l.geo !== 'county' && l.geo !== 'name' && !l.off;
   // leads dated in between: whose and where
-  const between = !t.known ? [] : leads.filter(l => usable(l) && g.near([l.lat, l.lon])).map(l => { const s = span(l.date), e = span(l.end) || s; return s && s[1] - s[0] < 32 && e[1] - s[0] <= 120 && e[1] >= t.leave - 1 && s[0] <= t.arrive + 1 ? { l, day: s[0], same: unitHit(l) } : null; }).filter(Boolean);
+  const between = !t.known || t.wide ? [] : leads.filter(l => usable(l) && g.near([l.lat, l.lon])).map(l => { const s = span(l.date), e = span(l.end) || s; return s && s[1] - s[0] < 32 && e[1] - s[0] <= 120 && e[1] >= t.leave - 1 && s[0] <= t.arrive + 1 ? { l, day: s[0], same: unitHit(l) } : null; }).filter(Boolean);
   const same = between.filter(x => x.same && x.day >= t.leave && x.day <= t.arrive && dist([x.l.lat, x.l.lon], g.A) > 1600 && dist([x.l.lat, x.l.lon], g.B) > 1600).sort((x, y) => x.day - y.day);
   const raw = [];
   if (same.length) { // through the places the same troops are already known to have been
@@ -162,7 +163,7 @@ function describe(r, g, c) {
   const then = c.between.map(x => ({ ...x, ...(alongAll.find(y => y.l === x.l) || { d: 1e9 }) })).filter(x => x.d < 3200), same = then.filter(x => x.same && Math.min(dist([x.l.lat, x.l.lon], g.A), dist([x.l.lat, x.l.lon], g.B)) > Math.max(1600, g.D * .08)).sort((a, b) => a.day - b.day), others = then.filter(x => !same.includes(x)).sort((a, b) => b.l.stars - a.l.stars);
   const pc = pace(r.miles, c.t, c.mode), big = crossings.filter(x => x.s >= 4), open = big.filter(x => !x.at && !x.road);
   let score = 1 + Math.min(1, onRoad * 1.3) + (big.length && !open.length ? .5 : 0) - open.length * .4 + (pc.fit > 0 ? .5 : pc.fit < 0 ? -1 : 0) + (same.length ? Math.min(1.5, .8 + .4 * same.length) : 0) + (r.kind === 'main' ? .4 : 0) + (others.length ? .2 : 0);
-  score = Math.max(1, Math.min(same.length ? 4 : 3, score)); // never 5, and more than 3 only when the same troops are known along it
+  score = Math.max(1, Math.min(c.t.wide ? 2 : same.length ? 4 : 3, score)); // never 5, and more than 3 only when the same troops are known along it
   // which side of the straight line it swings to
   const mid = r.pts.map(p => { const kx = Math.cos(p[0] * RAD), ax = (g.B[1] - g.A[1]) * kx, ay = g.B[0] - g.A[0], bx = (p[1] - g.A[1]) * kx, by2 = p[0] - g.A[0], q = Math.max(0, Math.min(1, (bx * ax + by2 * ay) / (ax * ax + ay * ay || 1))); return [bx - q * ax, by2 - q * ay]; }).sort((a, b) => Math.hypot(...b) - Math.hypot(...a))[0];
   const side = Math.hypot(...mid) * 111 < 1.2 ? '' : Math.abs(mid[1]) > Math.abs(mid[0]) ? (mid[1] > 0 ? 'north' : 'south') : mid[0] > 0 ? 'east' : 'west';
